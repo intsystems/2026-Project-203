@@ -1,0 +1,37 @@
+\centering
+\small
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.05}
+\begin{codex}
+\begin{tabular}{@{}llcllllc@{}}
+\toprule
+& & & & & \multicolumn{2}{c}{\textbf{Downlink}} & \\
+\cmidrule(lr){6-7}
+\textbf{Method} &
+\textbf{Sign} &
+\textbf{LMO} &
+\textbf{EF target} &
+\textbf{Uplink} &
+\textbf{Message} &
+\textbf{Precision} &
+\textbf{Bound at} \\
+\midrule
+SignMuon
+ & After & Client & -- & Polar signs & Majority vote & 1 bit & $\mathbf X_t^{\dagger}$ \\
+MuonUSign
+ & Before & Server & -- & Momentum signs & $\mathbf X_t$ & Full & -- \\
+MuonSign
+ & Both & Server & -- & Momentum signs & Polar signs & 1 bit & -- \\
+\addlinespace[2pt]
+EF21-SignMuon
+ & After & Client & Polar factor & Polar residual & $\mathbf X_t$ & Full & -- \\
+EF21-MuonUSign
+ & Before & Server & $\tilde{\mathbf M}_t$ & Momentum residual & $\mathbf X_t$ & Full & $\mathbf X_t$ \\
+EF21-MuonSign
+ & Before & Server & $\tilde{\mathbf M}_t,\,\mathbf X_t$ & Momentum residual &
+ Model residual & 1 bit + scale & $\mathbf X_t$ \\
+\bottomrule
+\end{tabular}
+\end{codex}
+\caption{\cx{Sign placement is relative to the LMO. EF21-MuonSign also signs the model residual in~\eqref{eq:two_models}. Sign messages use one bit per entry and include one scale per residual matrix. The EF21 stationarity bounds concern the server model $\mathbf X_t$ (Theorem~\ref{thm:conv}). The mark $\dagger$ denotes the conditional bound for centralized SignMuon (Appendix~\ref{app:signmuon_conditional}).}}
+\label{tab:fed_master}

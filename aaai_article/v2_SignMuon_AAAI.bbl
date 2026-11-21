@@ -1,4 +1,4 @@
-\begin{thebibliography}{38}
+\begin{thebibliography}{39}
 \providecommand{\natexlab}[1]{#1}
 
 \bibitem[{Ahn et~al.(2025)Ahn, Xu, Abreu, Fan, Magakyan, Sharma, Zhan, and
@@ -163,10 +163,17 @@ Li, J.; and Hong, M. 2025.
 \newblock A Note on the Convergence of {M}uon.
 \newblock arXiv:2502.02900.
 
+\bibitem[{Mishra et~al.(2026)Mishra, Jiang, Trivedi, Cai, Dutta, and
+  Kumar}]{mishra2026signmuonv2}
+Mishra, N.; Jiang, J.; Trivedi, K.; Cai, H.; Dutta, A.; and Kumar, P. 2026.
+\newblock Sign{M}uon: Communication-Efficient Distributed {M}uon Optimization
+  for {LLM} Pretraining.
+\newblock Version 2, arXiv:2605.16311v2.
+
 \bibitem[{Mishra, Trivedi, and Kumar(2026)}]{mishra2026signmuon}
 Mishra, N.; Trivedi, K.; and Kumar, P. 2026.
 \newblock Sign{M}uon: Communication-Efficient Distributed {M}uon Optimization.
-\newblock arXiv:2605.16311.
+\newblock Version 1, arXiv:2605.16311v1.
 
 \bibitem[{Parshakova et~al.(2026)Parshakova, Khaled, Crawshaw, Garrigos, and
   Gower}]{parshakova2026muondoesconvergeconvex}

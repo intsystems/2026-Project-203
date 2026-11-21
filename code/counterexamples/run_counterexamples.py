@@ -166,18 +166,15 @@ def run_problem(title, grad_fn, loss_fn, shape, T, eta, mu, nesterov,
     return results, diverging
 
 
-def _draw_curves(ax, results, diverging, T, order):
+def _draw_curves(ax, results, highlighted, T, order):
     """Plot every trajectory on ``ax``.
 
-    The diverging method is the point of each panel, so it is solid, heavier and
-    on top. The other seven are not background: they carry the claim that every
-    other method descends, so they are drawn at a weight that survives printing
-    and are separated from one another by dash pattern and by staggered markers
-    (``markevery`` offset) rather than by being faint.
+    Highlighted curves are solid and heavier. Dash patterns and staggered
+    markers distinguish the other methods where trajectories overlap.
     """
     for i, name in enumerate(order):
         losses = results[name]
-        emph = name in diverging
+        emph = name in highlighted
         ax.plot(
             np.arange(len(losses)), losses, label=DISPLAY_NAMES[name],
             color=color_of(name), linewidth=2.0 if emph else 1.5,

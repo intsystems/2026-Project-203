@@ -1,84 +1,52 @@
-% Comparison with the concurrent SignMuon convergence analysis.
-\subsection{\cx{Comparison with the convergence claim for SignMuon}}\label{app:mishra}
+% Comparison with both versions of the concurrent SignMuon analysis.
+\subsection{\cx{Comparison with Mishra et al.}}\label{app:mishra}
 
-\cx{Concurrently, \citet{mishra2026signmuon} introduced the same SignMuon
-update, with direction}
-$\mathbf D_t=\operatorname{sign}(\operatorname{polar}(\mathbf M_t))/\sqrt{mn}$.
-\cx{Absorbing $1/\sqrt{mn}$ into the learning rate gives the step of
-Section~\ref{sec:theory}. Their abstract attributes an
-$\mathcal O(T^{-1/2})$ stationarity rate to SignMuon; the rate theorem is
-stated for a gradient-sign instantiation.}
+\begin{codex}
+For the matrix $\mathbf G$ of \eqref{eq:th1_G}, put
+$\mathbf S=\operatorname{sign}(\operatorname{polar}(\mathbf G))$ and
+$\mathbf D=\mathbf S/4$. By Theorem~\ref{th:1},
+$\langle\mathbf G,\mathbf D\rangle=-c$ with $c=10617/103>0$.
+One worker using exact gradients and polar factors gives this vote at every
+step, as do identical deterministic workers. On the linear objective
+\eqref{eq:lin_obj} and its softplus form,
+the momentum inputs are positive multiples of $\mathbf G$.
+Thus $\langle\mathbf G,\mathbf X_t\rangle$ increases by $c\eta_t$ each step.
+Starting at $\mathbf X_0=0$, the gradient is $\mathbf g_t=a_t\mathbf G$,
+with $a_t=1$ in the linear case and $a_t\ge1/2$ in the softplus case.
 
-\subsubsection*{\cx{Sign-error decomposition}}
-\cx{For a transmitted sign matrix $\mathbf S_t$ and
-$\mathbf D_t=\mathbf S_t/\sqrt{mn}$, define}
+\paragraph{Version 1.}
+Theorem~1 of \citet{mishra2026signmuon} gives a vanishing bound for
+gradient signs with exact gradients and $\eta\asymp T^{-1/2}$.
+Extending that bound to polar signs would contradict
+$\|\mathbf g_t\|_1/4\ge\|\mathbf G\|_1/8$ on the smooth,
+bounded-below softplus example.
+
+\paragraph{Version 2.}
+In the deterministic case of Theorem~1 of \citet{mishra2026signmuonv2},
+the alignment condition is $2e_t\le\rho V_t+\delta_t$ for $0\le\rho<1$.
+Here $V_t=\|\mathbf g_t\|_1/4$, and $e_t$ is one quarter of the sum of
+$|g_{t,ij}|$ over entries where $S_{ij}\ne\operatorname{sign}(g_{t,ij})$.
+The binary vote gives $2e_t=V_t-\langle\mathbf g_t,\mathbf D\rangle
+=V_t+ca_t$. The required residual therefore satisfies
 \[
-\begin{aligned}
-\mathcal G_T&=\frac1T\sum_{t=0}^{T-1}\mathbb E\!\left[
-\frac{\|\nabla f(\mathbf X_t)\|_1}{\sqrt{mn}}\right],\\
-q_{ij,t}&=\Pr\!\left(\mathbf S_{t,ij}\neq
-\operatorname{sign}([\nabla f(\mathbf X_t)]_{ij})\mid\mathbf X_t\right).
-\end{aligned}
+ \delta_t\ge (1-\rho)V_t+ca_t\ge c/2,
 \]
-\cx{The identity}
-\begin{equation}\label{eq:mishra_identity}
-\mathbb{E}\bigl[\langle \nabla f(\mathbf{X}_t),\,\mathbf{D}_t\rangle \,\big|\, \mathbf{X}_t\bigr]
-=\frac{1}{\sqrt{mn}}\sum_{i,j}\bigl|[\nabla f(\mathbf{X}_t)]_{ij}\bigr|\,\bigl(1-2q_{ij,t}\bigr)
-\end{equation}
-\cx{and the spectral-smoothness descent lemma give, for any sign oracle,}
-\begin{equation}\label{eq:mishra_generic}
-\mathcal{G}_T
-\;\le\;
-\frac{f(\mathbf{X}_0)-f^\ast}{\eta T}
-+\frac{L_\ast}{2}\,\eta
-+\underbrace{\frac{2}{T}\sum_{t=0}^{T-1}\mathbb{E}\!\left[\frac{1}{\sqrt{mn}}\sum_{i,j}\bigl|[\nabla f(\mathbf{X}_t)]_{ij}\bigr|\,q_{ij,t}\right]}_{=:\,R_T}.
-\end{equation}
-\cx{A convergence rate therefore requires control of $R_T$.}
+so its learning-rate-weighted average is bounded away from zero.
 
-\subsubsection*{\cx{Gradient-sign convergence rate}}
-\cx{The residual estimate uses
-$\mathbf S_t=\operatorname{sign}(\widetilde{\mathbf G}_t)$, where
-$\widetilde{\mathbf G}_t$ is an unbiased stochastic gradient with
-coordinatewise variance at most $\sigma_{ij}^2/n_b$ at batch size $n_b$.
-A Markov--Jensen argument gives}
+Theorem~13 uses alignment with the mean momentum
+$\bar{\mathbf M}_{t+1}=b_t\mathbf G$. With their EMA coefficient $\beta$
+and zero initial momentum,
+$b_t=(1-\beta)\sum_{s=0}^t\beta^{t-s}a_s\ge(1-\beta^{t+1})/2$.
+For $0<\kappa\le1$, the momentum alignment condition requires
 \[
-\bigl|[\nabla f(\mathbf X_t)]_{ij}\bigr|q_{ij,t}
-\le\frac{\sigma_{ij}}{\sqrt{n_b}},\qquad
-R_T\le\frac{2\|\sigma\|_1}{\sqrt{mn\,n_b}},\qquad
-\|\sigma\|_1=\sum_{i,j}\sigma_{ij}.
+ \begin{aligned}
+ \varepsilon_t
+ &\ge \kappa\|\bar{\mathbf M}_{t+1}\|_*-\langle\bar{\mathbf M}_{t+1},\mathbf D\rangle\\
+ &= b_t(\kappa\|\mathbf G\|_*+c).
+ \end{aligned}
 \]
-\cx{With $n_b=T$ and $\eta\asymp T^{-1/2}$,
-\eqref{eq:mishra_generic} yields $\mathcal G_T=\mathcal O(T^{-1/2})$.
-This update is normalized SignSGD without momentum, analysed in single-worker
-and majority-vote forms under spectral smoothness
-\citep{bernstein2018signsgd,mishra2026signmuon}. For SignMuon, the polar
-transformation introduces additional sign errors that can persist with exact
-gradients. Their analysis leaves the corresponding $R_T$ unestimated.}
-
-\subsubsection*{\cx{Evaluation on the SignMuon counterexample}}
-\cx{For the $4\times4$ gradient $\mathbf G$ of Theorem~\ref{th:1},
-Proposition~\ref{prop:reduction} gives the constant sign matrix
-$\mathbf S=\operatorname{sign}(\operatorname{polar}(\mathbf G))$
-for every momentum coefficient and either momentum rule. Thus $q_{ij}$ is
-the indicator of a sign mismatch, and \eqref{eq:mishra_identity} becomes}
-\begin{equation}\label{eq:mishra_instance}
-\sum_{i,j}|\mathbf{G}_{ij}|\,(1-2q_{ij})
-=\bigl\langle \mathbf{G},\,\operatorname{sign}(\operatorname{polar}(\mathbf{G}))\bigr\rangle
-=-\tfrac{42468}{103}\;<\;0 .
-\end{equation}
-\cx{Since $\sqrt{mn}=4$,}
-\begin{equation}\label{eq:mishra_dominates}
-R_T=\mathcal{G}_T+\tfrac{10617}{103}
-\qquad\text{for every } T .
-\end{equation}
-\cx{The normalized SignMuon step therefore satisfies}
-\[
-f(\mathbf X_t)-f(\mathbf X_{t-1})
-=-\eta\langle\mathbf G,\mathbf D_t\rangle
-=\eta\,\tfrac{10617}{103}>0.
-\]
-\cx{The smooth bounded-below modification of Remark~\ref{rem:efsm_bdd}
-preserves this trajectory and all the identities above. On that objective,
-\eqref{eq:mishra_generic} holds with a finite $f^\ast$, yet
-$R_T>\mathcal G_T$ at every horizon. Thus the generic inequality is compatible
-with ascent, while the proved rate applies to the gradient-sign update.}
+For their tuning $\beta=1-T^{-1/2}$,
+$T^{-1}\sum_{t<T}b_t\ge(1-T^{-1/2})/2$.
+Thus the average of $\varepsilon_t$ stays bounded away from zero on this
+example, violating the $\mathcal O(T^{-1/4})$ premise for the average residual.
+\end{codex}

@@ -47,7 +47,7 @@ The limit the build compares against is 5 for `anon` and `named` and 6 for
 | `figure*`, `table*` | `figure`, `table`; 24 of them |
 | `\columnwidth` = 3.35in, one column of two | `\aaaicolumnwidth`, the same 3.35in, not the 6.02in single-column measure |
 | acknowledgments, contributions, code availability | none, in any mode |
-| 12-page body, 3 figures and 3 tables | `opt_body.tex`, 6 pages, 3 figures |
+| 12-page body, 3 figures and 3 tables | `opt_body.tex`, 6 pages, 3 figures and the joint federated table |
 
 Theorem numbering is unchanged: Theorems 1–5, Lemmas 1–5, Corollaries 1–2 and
 the rest carry the same numbers as in the AAAI and arXiv PDFs, so a reference
@@ -57,10 +57,11 @@ to "Theorem 4" means the same thing in all three.
 
 - **`opt_body.tex`**, the forked body. Its header lists what was cut and where
   each piece went, and which labels must survive because the appendix points at
-  them.
+  them. Both bodies include `aaai_article/signmuon_federated_table.tex` for the
+  joint comparison of homogeneous and heterogeneous clients.
 - **`opt_appendix_extra.tex`**, holding what the cut displaced and the AAAI
   appendix had no home for: the full related work, the Sign A iteration, the federated
-  setting with its table, and the CIFAR-10 and nanoGPT tables. Spliced in
+  setting, and the centralized CIFAR-10 and nanoGPT tables. Spliced in
   immediately after `\appendix`, ahead of the shared AAAI appendix sections.
   Appendices use letters, with numbered subsections within each topic.
 - **`opt_authors.tex`**, holding `\optauthor`, the running head, the PDF author
@@ -92,15 +93,12 @@ home in the AAAI appendix, so the body lost a block and gained a pointer.
 | §4.5, the federated mechanics | already in `app:alg` |
 | the EF21 estimator display, memory cost, the √r penalty | already in `app:hyp` |
 | the two-model display (11) | `opt_appendix_extra.tex` |
-| §5.2, the federated experiments, with its table | `opt_appendix_extra.tex` |
+| federated protocol and tuning | shared AAAI appendix |
 | the CIFAR-10 and nanoGPT tables | `opt_appendix_extra.tex` |
 
-The two experiment figures came the other way, out of the appendix and into
-§4.1 and §4.2: at five pages a curve earns its space and the digits behind it
-do not. What remained was then cut by about a third again, sentence by
-sentence. The body keeps three figures and no tables: the counterexample trajectories,
-the CIFAR-10 curves and the nanoGPT curves. The Theory section now opens at
-"Three placements of the sign", the generic Sign A iteration having gone to
+The body contains the counterexample trajectories, the centralized CIFAR-10
+and nanoGPT curves, and the joint federated table. The Theory section opens
+with the three sign placements. The generic Sign A iteration lives in
 `app:opt:signa`.
 
 The AAAI appendix is trimmed too, by `APPENDIX_CUTS`: 458 words of the
@@ -141,9 +139,8 @@ running only the NewInML build cannot hide it.
 stops before compiling and names it, instead of leaving an undefined reference
 twenty minutes of reading later.
 
-**Appendix patches and cuts.** One sentence in the AAAI appendix says "Table 2
-**in the main text**", which stopped being true when the table moved.
-`APPENDIX_PATCHES` rewrites it; `APPENDIX_CUTS` drops the spans of the
+**Appendix patches and cuts.** `APPENDIX_PATCHES` adjusts the alignment table
+to fit the OPT column. `APPENDIX_CUTS` drops the spans of the
 reproducibility section the workshop edition does not need. Every anchor must
 match exactly once, and a cut that would delete a `\label` is refused outright,
 so a reworded appendix stops the build instead of silently losing a paragraph

@@ -1,0 +1,18 @@
+\begin{table}[!t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{codex}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Experiment} & \textbf{Learning rate} & \textbf{Momentum} \\
+\midrule
+Centralized CIFAR-10 & Cosine & Fixed EMA \\
+Federated CIFAR-10 & Cosine & Fixed EMA \\
+nanoGPT & Flat then linear decay & Varying Nesterov \\
+\bottomrule
+\end{tabular}
+\end{codex}
+\caption{\cx{Schedules for EF21-MuonUSign and EF21-MuonSign. The fixed-momentum bound (Corollary~\ref{cor:radius_schedules}) covers the CIFAR-10 schedules under Assumptions~\ref{as:1}--\ref{as:3} and exact polar factors. Assumption~\ref{as:2} requires separable layers. The experiments use coupled layers and approximate polar factors.}}
+\label{tab:ef21_coverage}
+\end{table}

@@ -1,4 +1,4 @@
-\begin{thebibliography}{43}
+\begin{thebibliography}{45}
 \providecommand{\natexlab}[1]{#1}
 
 \bibitem[{Ahn et~al.(2025)Ahn, Xu, Abreu, Fan, Magakyan, Sharma, Zhan, and
@@ -185,10 +185,17 @@ Liu, J.; Su, J.; Yao, X.; Jiang, Z.; Lai, G.; Du, Y.; Qin, Y.; Xu, W.; Lu, E.;
 \newblock Muon is Scalable for {LLM} Training.
 \newblock arXiv:2502.16982.
 
+\bibitem[{Mishra et~al.(2026)Mishra, Jiang, Trivedi, Cai, Dutta, and
+  Kumar}]{mishra2026signmuonv2}
+Mishra, N.; Jiang, J.; Trivedi, K.; Cai, H.; Dutta, A.; and Kumar, P. 2026.
+\newblock Sign{M}uon: Communication-Efficient Distributed {M}uon Optimization
+  for {LLM} Pretraining.
+\newblock Version 2, arXiv:2605.16311v2.
+
 \bibitem[{Mishra, Trivedi, and Kumar(2026)}]{mishra2026signmuon}
 Mishra, N.; Trivedi, K.; and Kumar, P. 2026.
 \newblock Sign{M}uon: Communication-Efficient Distributed {M}uon Optimization.
-\newblock arXiv:2605.16311.
+\newblock Version 1, arXiv:2605.16311v1.
 
 \bibitem[{Parshakova et~al.(2026)Parshakova, Khaled, Crawshaw, Garrigos, and
   Gower}]{parshakova2026muondoesconvergeconvex}
@@ -299,6 +306,12 @@ Tang, H.; Yu, C.; Lian, X.; Zhang, T.; and Liu, J. 2019.
 Th{\'e}rien, B.; Huang, X.; Defazio, A.; Rish, I.; and Belilovsky, E. 2025.
 \newblock {M}u{L}o{C}o: {M}uon is a practical inner optimizer for {D}i{L}o{C}o.
 \newblock arXiv:2505.23725.
+
+\bibitem[{Wang, Shen, and Zhang(2026)}]{wang2026olion}
+Wang, Z.; Shen, Y.; and Zhang, H. 2026.
+\newblock {OLion}: Approaching the Hadamard Ideal by Intersecting Spectral and
+  $\ell_\infty$ Implicit Biases.
+\newblock Version 2, arXiv:2602.01105.
 
 \bibitem[{Yang et~al.(2021)Yang, Hu, Babuschkin, Sidor, Liu, Farhi, Ryder,
   Pachocki, Chen, and Gao}]{yang2021tuning}

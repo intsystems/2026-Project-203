@@ -1,0 +1,127 @@
+\newtheorem{signmuonconditional}{Theorem}[section]
+
+\section{\cx{Conditional convergence of SignMuon}}
+\label{app:signmuon_conditional}
+
+\begin{codex}
+For a momentum block $H$, let $Q=\operatorname{polar}(H)$ and
+$S=\operatorname{sign}(Q)$. The exact polar factor satisfies
+$\langle H,Q\rangle=\|H\|_*$. We require the signed direction to retain
+at least a fixed fraction $\delta\in(0,1]$ of this inner product,
+\begin{equation}\label{eq:signmuon_margin}
+ \langle H,S\rangle\ge\delta\|H\|_* .
+\end{equation}
+The SignMuon example in Theorem~\ref{th:1} gives $\langle H,S\rangle<0$.
+
+For a nonzero $H$ of rank $r$, take its rank-$r$ singular value decomposition
+$H=U\operatorname{diag}(\lambda_1,\ldots,\lambda_r)V^\top$.
+Set $c_j=u_j^\top S v_j$ for the columns $u_j,v_j$ of $U,V$, and let
+$\bar\lambda$ and $\bar c$ denote the means of $\lambda_j$ and $c_j$.
+With $\|Q\|_1=\sum_{a,b}|Q_{ab}|$, we have
+$\sum_j c_j=\langle Q,S\rangle=\|Q\|_1$.
+The centered expansion of \citet[Lemma~4.3]{wang2026olion} gives
+\[
+ \langle H,S\rangle
+ =\bar\lambda\|Q\|_1+\sum_{j=1}^r(\lambda_j-\bar\lambda)(c_j-\bar c).
+\]
+Each $|Q_{ab}|\le1$, so $\bar\lambda\|Q\|_1\ge
+\bar\lambda\|Q\|_F^2=\bar\lambda r=\|H\|_*$.
+By Cauchy--Schwarz, a sufficient condition for \eqref{eq:signmuon_margin} is
+\[
+ \sqrt{\sum_{j=1}^r(\lambda_j-\bar\lambda)^2}
+ \sqrt{\sum_{j=1}^r(c_j-\bar c)^2}
+ \le (1-\delta)\bar\lambda\|Q\|_1 .
+\]
+For example, equal nonzero singular values give \eqref{eq:signmuon_margin}
+with $\delta=1$.
+
+For a tuple of matrices $\mathbf Y$, use the joint Frobenius norm
+$\|\mathbf Y\|_F^2=\sum_i\|\mathbf Y_i\|_F^2$ and let
+$\mathcal N(\mathbf Y)=\sum_i\|\mathbf Y_i\|_*$.
+Write $d=\sum_i m_i n_i$ and $R=\sum_i\min(m_i,n_i)$.
+
+\begin{samepage}
+\begin{signmuonconditional}\label{thm:signmuon_conditional}
+Suppose $f$ satisfies Assumption~\ref{as:1} and
+$\|\nabla f(\mathbf X)-\nabla f(\mathbf Y)\|_F\le L\|\mathbf X-\mathbf Y\|_F$
+for all $\mathbf X,\mathbf Y$. Let $\mathbf g_t=\nabla f(\mathbf X_{t-1})$ and
+write $\mathbb E_{t-1}$ for expectation conditional on the history
+before sampling $\mathbf G_t$.
+Assume
+\[
+ \mathbb E_{t-1}\mathbf G_t=\mathbf g_t,\qquad
+ \mathbb E_{t-1}\|\mathbf G_t-\mathbf g_t\|_F^2\le\sigma^2.
+\]
+Run SignMuon \eqref{eq:signa_general} with exact polar factors,
+step size $\eta_t=\eta>0$ and fixed $\mu\in[0,1)$ under either EMA or
+Nesterov momentum. If \eqref{eq:signmuon_margin} holds almost surely for
+every block of $\tilde{\mathbf M}_t$ with the same $\delta$ at every step,
+then for $\beta=1-\mu$ and $\Delta=f(\mathbf X_0)-f^*$,
+\begin{equation}\label{eq:signmuon_conditional_rate}
+\begin{aligned}
+ \frac1T\sum_{t=1}^T\mathbb E\mathcal N(\mathbf g_t)
+ &\le \frac{\Delta}{\delta\eta T}+\frac{Ld\eta}{2\delta}\\
+ &\quad+\left(\sqrt R+\frac{\sqrt d}{\delta}\right)
+ \left[\frac{\mu\|\nabla f(\mathbf X_0)\|_F}{\beta T}
+       +\frac{\mu L\eta\sqrt d}{\beta}+2\sigma\sqrt\beta\right].
+\end{aligned}
+\end{equation}
+For fixed problem constants and $\delta$, taking
+$1-\mu=T^{-1/2}$ and $\eta=\eta_0 T^{-3/4}$ gives
+$\mathcal O(T^{-1/4})$ for any fixed $\eta_0>0$.
+With exact gradients and $\mu=0$, $\eta=\eta_0 T^{-1/2}$ gives
+$\mathcal O(T^{-1/2})$.
+\end{signmuonconditional}
+\end{samepage}
+
+\begin{paperproof}
+Set $\mathbf e_t=\tilde{\mathbf M}_t-\mathbf g_t$.
+The sign entries give $\|\mathbf s_t\|_F\le\sqrt d$, and
+$\mathcal N(\mathbf e_t)\le\sum_i \sqrt{\min(m_i,n_i)}\|\mathbf e_{t,i}\|_F
+\le\sqrt R\|\mathbf e_t\|_F$.
+Summing \eqref{eq:signmuon_margin} over the blocks and using these two bounds gives
+\[
+ \langle\mathbf g_t,\mathbf s_t\rangle
+ \ge \delta\mathcal N(\mathbf g_t)-(\delta\sqrt R+\sqrt d)\|\mathbf e_t\|_F .
+\]
+Joint smoothness and $\mathbf X_t=\mathbf X_{t-1}-\eta\mathbf s_t$ give
+\[
+ f(\mathbf X_t)\le f(\mathbf X_{t-1})
+ -\eta\langle\mathbf g_t,\mathbf s_t\rangle+\frac{Ld\eta^2}{2}.
+\]
+Substituting the bound on $\langle\mathbf g_t,\mathbf s_t\rangle$,
+taking expectations, and summing with $f(\mathbf X_T)\ge f^*$ gives
+\eqref{eq:signmuon_conditional_rate} with the bracket replaced by
+$T^{-1}\sum_{t=1}^T\mathbb E\|\mathbf e_t\|_F$.
+
+Write $\boldsymbol\zeta_t=\mathbf G_t-\mathbf g_t$.
+Expanding $\mathbf M_t=\mu\mathbf M_{t-1}+\beta\mathbf G_t$ from
+$\mathbf M_0=0$ yields
+\[
+ \mathbf M_t-\mathbf g_t
+ =-\mu^t\mathbf g_1+\sum_{s=1}^{t-1}\mu^{t-s}(\mathbf g_s-\mathbf g_{s+1})
+   +\beta\sum_{s=1}^t\mu^{t-s}\boldsymbol\zeta_s .
+\]
+Since $\|\mathbf g_s-\mathbf g_{s+1}\|_F\le L\eta\sqrt d$, the middle term
+has norm at most $\mu L\eta\sqrt d/\beta$.
+For $s<u$, $\mathbb E_{u-1}\boldsymbol\zeta_u=0$ gives
+$\mathbb E\langle\boldsymbol\zeta_s,\boldsymbol\zeta_u\rangle=0$.
+Thus the expected squared norm of the last term is at most
+$\beta^2\sigma^2/(1-\mu^2)\le\beta\sigma^2$, and its expected norm is
+at most $\sigma\sqrt\beta$.
+
+For EMA, $\mathbf e_t=\mathbf M_t-\mathbf g_t$. For Nesterov,
+$\mathbf e_t=\mu(\mathbf M_t-\mathbf g_t)+\beta\boldsymbol\zeta_t$.
+Using $\beta\mathbb E\|\boldsymbol\zeta_t\|_F\le\sigma\sqrt\beta$ and
+$\sum_{t=1}^T\mu^t\le\mu/\beta$ gives the bracket in
+\eqref{eq:signmuon_conditional_rate} for both rules. With the stochastic
+tuning, $1/(\eta T)$, $\eta/\beta$, and $\sqrt\beta$ are proportional to
+$T^{-1/4}$ and the remaining terms decay faster. For $\sigma=\mu=0$,
+the bracket vanishes.
+\end{paperproof}
+
+Joint smoothness allows each $\nabla_i f$ to depend on all layers. The
+alignment condition concerns the signed polar factor of a single
+momentum estimate per layer. Measuring this condition along network
+training runs remains open.
+\end{codex}

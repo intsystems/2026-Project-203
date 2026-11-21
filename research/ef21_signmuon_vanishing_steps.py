@@ -128,7 +128,8 @@ def certificate():
     return d, s, q, h, kappa
 
 
-def simulate(data):
+def quadratic_matrices(data):
+    """Return floating-point matrices from the certified algebraic instance."""
     import numpy as np
 
     d_exact, s_exact, q, h_exact, kappa_exact = data
@@ -145,7 +146,35 @@ def simulate(data):
     z[J] += (lo+hi)/2
     a = np.outer(d@z, z)/(z@z)
     b = d-a
-    h, kappa = float(h_exact), float(kappa_exact)
+    return a, b, s, float(h_exact), float(kappa_exact)
+
+
+def inverse_sqrt_schedule(scale, iterations):
+    """Return eta_t = scale/sqrt(t) and the corresponding radii r_1 to r_(T+1)."""
+    import numpy as np
+
+    # Expand 1/(1+x) as sum_j (1-x)^j / 2^(j+1) in the integral for r_1.
+    # The finite differences are the integrals of (1-x)^j, and the tail
+    # after 52 terms is bounded by scale * 2**(-52).
+    terms = 52
+    differences = scale / np.sqrt(np.arange(1, terms + 1))
+    initial_radius = 0.0
+    for j in range(terms):
+        initial_radius += differences[0] / 2 ** (j + 1)
+        differences = differences[:-1] - differences[1:]
+
+    steps = scale / np.sqrt(np.arange(1, iterations + 1))
+    radii = np.empty(iterations + 1)
+    radii[0] = initial_radius
+    for t, step in enumerate(steps, start=1):
+        radii[t] = step - radii[t - 1]
+    return steps, radii
+
+
+def simulate(data):
+    import numpy as np
+
+    a, b, s, h, kappa = quadratic_matrices(data)
     cases = []
     for eta in [0.1, 0.001]:
         for mu in [0.0, 0.9, 0.99]:

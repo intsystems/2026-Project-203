@@ -15,14 +15,6 @@
 
 \paragraph{Notation and constants.} For the layer tuple $\mathbf{X} = [\mathbf{X}_1,\dots,\mathbf{X}_p]$, $\mathbf{X}_i \in \mathbb{R}^{m_i\times n_i}$, of the Problem Statement write $d_i := m_i n_i$, $r_i := \min(m_i,n_i)$, $d_{\max} := \max_i d_i$; a second subscript selects a layer ($\mathbf{X}_{t,i}$, $\mathbf{g}_{t,i}$). We use $\|\mathbf{Y}\|_{2\to2} \le \|\mathbf{Y}\|_F \le \|\mathbf{Y}\|_{*} \le \sqrt{\operatorname{rank}\mathbf{Y}}\,\|\mathbf{Y}\|_F$. Smoothness constants: $L_i$ for $f$ and $L_{i,j}$ for $f_j$ in Assumption~\ref{as:2}, with $\tilde{L}_i^2 := \frac{1}{N}\sum_j L_{i,j}^2$ and $L := \max_i L_i$; in the $(L^0,L^1)$ form the pairs are again per layer for $f$ and per layer and client for $f_j$, with $L^1_{i,\max} := \max_j L^1_{i,j}$.
 
-% Assumptions 1-2 are stated in the main text; in the standalone supplement
-% the assumption counter starts fresh, so it is set by hand to keep this one
-% numbered 3 in both builds.
-\setcounter{assumption}{2}
-\begin{assumption}[\textbf{Stochastic gradient}]\label{as:3}
-\cx{Samples are independent across workers and rounds.} Each client's stochastic gradient is unbiased, $\mathbb{E}_{\xi}[\nabla f_j(\mathbf{X};\xi)] = \nabla f_j(\mathbf{X})$, with bounded variance $\mathbb{E}_{\xi}\|\nabla f_j(\mathbf{X};\xi) - \nabla f_j(\mathbf{X})\|_*^2 \le \sigma^2$ \cx{for all $\mathbf X$.}
-\end{assumption}
-
 Assumptions~\ref{as:1}--\ref{as:3} are Assumptions~1--2 and~6--10 of \citet{gruntkowska2025error} with the layer norms taken spectral; our variance bound is stated in the nuclear norm and implies theirs via $\|\cdot\|_F \le \|\cdot\|_{*}$. The clause $f_j \ge f_j^*$ of Assumption~\ref{as:1} is needed only for \cx{the generalized-smooth results}.
 
 \subsection{\cx{EMA convergence: main guarantees}}

@@ -12,7 +12,7 @@ Hence $\langle\mathbf{M},A(\mathbf{M})\rangle=-\|\mathbf{M}\|_{\mathrm{dual}}\le
 
 Muon is the instance in which each matrix layer \cl{is equipped with} the spectral norm $\|\cdot\|_{2\to2}$, so that the oracle uses the matrix structure of the gradient and the update direction is obtained by orthogonalizing the gradient matrix \cite{bernstein2024old}. Let $\mathbf{M}=\mathbf{U}\boldsymbol{\Sigma}\mathbf{V}^\top$ be the singular value decomposition (SVD) of the matrix $\mathbf{M}\in\mathbb{R}^{m\times n}$, where $\mathbf{U}\in\mathbb{R}^{m\times r}$ and $\mathbf{V}\in\mathbb{R}^{n\times r}$ are the orthonormal matrices of singular vectors, $\boldsymbol{\Sigma}\in\mathbb{R}^{r\times r}$ is the diagonal matrix of singular values, and $r=\mathrm{rank}(\mathbf{M})$. Then the LMO direction is $A(\mathbf{M})=-\mathbf{U}\mathbf{V}^\top$: Muon selects an orthonormal update direction corresponding to the solution of the linear minimization problem induced by the spectral norm geometry. Orthogonalization equalizes the singular values of the update, so that the directions in which the gradient is weak are not crowded out by the dominant ones \citep{jordan2024muon}; large-scale pretraining studies report a corresponding efficiency gain over AdamW \citep{liu2025muon,shah2025practical}. The reference implementation obtains $\mathbf{U}_t\mathbf{V}_t^\top$ from a fixed number of Newton--Schulz iterations rather than from an SVD \citep{jordan2024muon}; Algorithm~\ref{alg:muon_lmo} gives the procedure and the coefficients we use.
 
-\paragraph{Choice of layer norm and the shape factor.} Muon is also presented in the RMS$\to$RMS operator norm, $\sqrt{n/m}\,\|\cdot\|_{2\to2}$ on $\mathbb{R}^{m\times n}$ \citep{bernstein2024old,pethick2025training}. The two \cl{presentations} give different oracles: the unit ball of $\sqrt{n/m}\,\|\cdot\|_{2\to2}$ is the spectral ball scaled by $\sqrt{m/n}$, so its LMO is $-\sqrt{m/n}\,\mathbf{U}\mathbf{V}^\top$. The unscaled $-\mathbf{U}\mathbf{V}^\top$ therefore belongs to the spectral norm and to no other, since a norm whose oracle it is has $\|\mathbf{M}\|_{\mathrm{dual}}=\langle\mathbf{M},\mathbf{U}\mathbf{V}^\top\rangle=\|\mathbf{M}\|_{*}$ for every $\mathbf{M}$ and hence equals $\|\cdot\|_{2\to2}$ by biduality. We take the spectral norm, in which Assumption~\ref{as:2} and every statement below are stated, and treat the shape factor as a step-size question, for three reasons. It is a positive per-layer constant, so it changes neither $\operatorname{sign}(\cdot)$ nor the sign of any descent inner product, and no result of this paper is sensitive to it. The RMS$\to$RMS value $\sqrt{m/n}$ is not in fact the factor Muon uses: the reference implementation applies $\sqrt{\max(1,m/n)}$ \citep{jordan2024muon}, which agrees with it only for $m\ge n$ and is \cl{the factor} our unit-gain rule returns (Appendix~\ref{app:lrscale}). And that rule must also scale the two sign-terminated placements, for which no norm supplies a scale at all: by Theorems~\ref{th:1} and~\ref{th:3} they are oracles for none.
+\paragraph{Choice of layer norm and the shape factor.} Muon is also presented in the RMS$\to$RMS operator norm, $\sqrt{n/m}\,\|\cdot\|_{2\to2}$ on $\mathbb{R}^{m\times n}$ \citep{bernstein2024old,pethick2025training}. The two \cl{presentations} give different oracles: the unit ball of $\sqrt{n/m}\,\|\cdot\|_{2\to2}$ is the spectral ball scaled by $\sqrt{m/n}$, so its LMO is $-\sqrt{m/n}\,\mathbf{U}\mathbf{V}^\top$. The unscaled $-\mathbf{U}\mathbf{V}^\top$ therefore belongs to the spectral norm and to no other, since a norm whose oracle it is has $\|\mathbf{M}\|_{\mathrm{dual}}=\langle\mathbf{M},\mathbf{U}\mathbf{V}^\top\rangle=\|\mathbf{M}\|_{*}$ for every $\mathbf{M}$ and hence equals $\|\cdot\|_{2\to2}$ by biduality. We take the spectral norm, in which Assumption~\ref{as:2} is stated, and treat the shape factor as a step-size question, for three reasons. It is a positive per-layer constant, so it changes neither $\operatorname{sign}(\cdot)$ nor the sign of any descent inner product, and no result of this paper is sensitive to it. The RMS$\to$RMS value $\sqrt{m/n}$ is not in fact the factor Muon uses: the reference implementation applies $\sqrt{\max(1,m/n)}$ \citep{jordan2024muon}, which agrees with it only for $m\ge n$ and is \cl{the factor} our unit-gain rule returns (Appendix~\ref{app:lrscale}). And that rule must also scale the two sign-terminated placements, for which no norm supplies a scale at all: by Theorems~\ref{th:1} and~\ref{th:3} they are oracles for none.
 
 \paragraph{\cx{Layerwise generalized smoothness.}} Corollary~\ref{cor:l0l1} requires Assumption~\ref{as:2} only in its weaker layer-wise $(L^0,L^1)$ form, which replaces the constant $L_i^{g}$ by $L^{0,g}_i + L^{1,g}_i\|\nabla_i g(\mathbf{X})\|_{*}$ \citep{riabinin2025gluon,pethick2025generalized}: for every layer $i$ and all parameter tuples $\mathbf{X},\mathbf{Y}$,
 \begin{equation}
@@ -178,6 +178,21 @@ MuonSign (\cref{alg:muon_sign}) signs the polar factor as well, so $\mathbf{s}(\
 \end{equation}
 This is negative for every $M>24\epsilon$; with $\epsilon=1,\ M=100$ it equals exactly $-76$. By Proposition~\ref{prop:reduction}, MuonSign strictly ascends on $f(\mathbf{X})=\langle\mathbf{G},\mathbf{X}\rangle$ for every $\eta_t>0$, every $\mu\in[0,1)$, and both momentum variants; $f(\mathbf{X}_t)\to+\infty$ under any non-summable step size. In particular, the \emph{same} $5\times5$ linear instance is an ascent instance for the uplink-only placement (MuonUSign) and for the bidirectional one (MuonSign) alike. $\blacksquare$
 
+\begin{codex}
+\noindent For each $\mathbf G$ in Theorems~\ref{th:1}--\ref{th:3}, the softplus
+$F(\mathbf X)=\log(1+\exp(\langle\mathbf G,\mathbf X\rangle))$ satisfies
+$F(\mathbf X)\ge0$. Its gradient is $q(\langle\mathbf G,\mathbf X\rangle)\mathbf G$,
+where $q(z)=(1+e^{-z})^{-1}$. The bound $0<q'(z)\le1/4$ gives convexity and
+$\|\nabla F(\mathbf X)-\nabla F(\mathbf Y)\|_*
+\le\|\mathbf G\|_*^2\|\mathbf X-\mathbf Y\|_{2\to2}/4$, as in
+Assumption~\ref{as:2}. Since $q(z)>0$, the EMA and Nesterov inputs are
+positive multiples of $\mathbf G$, even with coefficients varying in $[0,1)$.
+The sign and polar maps are invariant under positive scaling, so for $\eta_t>0$
+each step increases $\langle\mathbf G,\mathbf X\rangle$ by
+$-\eta_t\langle\mathbf G,\mathbf s(\mathbf G)\rangle>0$ and hence increases $F$.
+If $\sum_t\eta_t=\infty$, then $F(\mathbf X_t)\to\infty$.
+\end{codex}
+
 \input{signmuon_mishra_comparison.tex}
 
 \subsection{\cx{Comparison with S-Muon}}\label{app:smuon}
@@ -185,6 +200,23 @@ This is negative for every $M>24\epsilon$; with $\epsilon=1,\ M=100$ it equals e
 Taking the norms dual to the Ky Fan $k$-norms, \citet{kravatskiy2025kyfannorms} obtain the \emph{Fanion} family, whose updates $\sum_{i\le k}\mathbf{u}_i\mathbf{v}_i^\top$ interpolate between the rank-one step of the nuclear norm and Muon's full-rank $\mathbf{U}\mathbf{V}^\top$ at $k=\min(m,n)$; a conic combination of LMO algorithms is again an LMO algorithm, for the norm dual to the corresponding combination of dual norms. Their S-Muon is one such combination, $\tau\,\mathbf{U}\mathbf{V}^\top+(1-\tau)\,c\,\operatorname{sign}(\mathbf{M}_t)$ with fixed $\tau\in[0,1]$, $c>0$ (their notation differs; we reserve $\alpha$ for compressor contraction and $\eta$ for the learning rate). There the sign enters \emph{inside} the oracle, so the step is still an LMO for an explicit norm and inherits the convergence theory of one; our three placements act \emph{around} the oracle. A caution from the same work applies to us directly: they exhibit an LMO method (rank-one Neon) markedly worse than Muon in practice despite sharing its convergence asymptotics in the bounds of \citet{kovalev2025understanding} and \citet{riabinin2025gluon}, from which our own guarantee descends. A rate of the form $\mathcal{O}(T^{-1/2})$ is not a prediction of the performance a method will attain.
 
 \input{ef21_signmuon_divergence.tex}
+
+\input{ef21_signmuon_vanishing_steps.tex}
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\linewidth]{images/counterexamples/ef21_signmuon_quadratic.pdf}
+    \caption{\cx{Objective value and gradient norm at the server iterate
+    $\mathbf{X}_t$ on the quadratic $f_b$ from
+    \eqref{add:eq:quadratic} with $H(z)=z^2/2$. All methods use full gradients, Nesterov
+    momentum $\mu=0.9$, and learning rates $\eta_t=0.1/\sqrt t$.
+    Polar factors are computed by SVD. The dotted line is at gradient
+    norm $1$.}}
+    \label{fig:efsm_quadratic}
+\end{figure}
+\FloatBarrier
+
+\input{signmuon_conditional_convergence}
 
 \input{ef21_musign_reduction}
 
@@ -203,7 +235,7 @@ The network experiments \cx{seed} Python's \texttt{random} module, NumPy and PyT
 \cx{Both CIFAR-10 studies select} $\eta_0$ \cx{at seed} $0$ \cx{on a fixed} $45$k/$5$k train/validation partition; \cx{the federated validation split is held out before client partitioning. Each method starts from a five-point} $1$--$2$--$5$ \cx{lattice, widened and rerun when the optimum lies at an endpoint. Selection uses the full reporting horizon:} $75$ \cx{epochs for centralized learning or} $2000$ \cx{rounds for federated learning, ranked by validation accuracy averaged over the final five evaluations. The selected rate is reused for all final runs on the full} $50$k \cx{training set. Test accuracy is averaged over the final five evaluations of each run.}
 
 \paragraph{\cx{Numerical conventions.}}
-The Muon LMO is computed in \texttt{bfloat16} (five Newton--Schulz steps) unless stated otherwise. \cx{Federated BatchNorm statistics remain at their initialization in training and evaluation; affine parameters are learned.} For EF21-MuonSign, training metrics are logged at the broadcast model $\mathbf{W}$ while validation and test metrics are evaluated at the server model $\mathbf{X}$ of \eqref{eq:two_models}, except where a table states otherwise.
+The Muon LMO is computed in \texttt{bfloat16} (five Newton--Schulz steps) unless stated otherwise. \cx{Federated BatchNorm statistics remain at their initialization in training and evaluation; affine parameters are learned.} For EF21-MuonSign, training metrics are logged at the \cx{client model $\mathbf W$} while validation and test metrics are evaluated at the server model $\mathbf{X}$ of \eqref{eq:two_models}, except where a table states otherwise.
 
 \section{The smooth convex problem}\label{app:images_task}
 
@@ -223,7 +255,7 @@ F(\mathbf X)=\frac12\|\mathbf A^{1/2}\mathbf X\mathbf B^{1/2}\|_F^2
 L=\lambda_{\max}(\mathbf A)\lambda_{\max}(\mathbf B),
 \qquad \sigma=\lambda_{\min}(\mathbf A)\lambda_{\min}(\mathbf B).
 \]
-\cx{For the conditioning sweep, log-spaced spectra set $L=1$ and $\kappa=L/\sigma$ explicitly. EF21-MuonSign evaluates gradients at the broadcast model $\mathbf W$ and reports metrics at the server model $\mathbf X$.}
+\cx{For the conditioning sweep, log-spaced spectra set $L=1$ and $\kappa=L/\sigma$ explicitly. EF21-MuonSign evaluates gradients at the client model $\mathbf W$ and reports metrics at the server model $\mathbf X$.}
 
 
 \paragraph{\cx{Tuning for a fixed objective threshold.}}
@@ -431,7 +463,7 @@ c_{\mathrm{EF21}}=c_{\mathrm{sign}}+\frac{32L}{P}.}
 
 \cx{SignMuon and SignSGD broadcast the majority vote, MuonSign broadcasts a signed LMO direction, and EF21-MuonSign broadcasts a scaled-sign model residual. MuonUSign, EF21-SignMuon and EF21-MuonUSign broadcast a full-precision model.}
 
-On CNN2, $P_{\mathrm{mat}} = 762{,}560$, $P_{\mathrm{aux}} = 2{,}146$ and $L=3$. \cx{Table~\ref{tab:commacct} gives the resulting costs, used in the Up and Down columns of Table~\ref{tab:exp_3}.}
+On CNN2, $P_{\mathrm{mat}} = 762{,}560$, $P_{\mathrm{aux}} = 2{,}146$ and $L=3$. \cx{Table~\ref{tab:commacct} gives the costs for the methods in Table~\ref{tab:exp_3}.}
 
 \begin{table}[tbp]
 \centering\small
@@ -458,7 +490,7 @@ EF21-MuonUSign       & $1.0871$ & $32$     & $29.4\times$ & $1.0\times$ \\
 \end{table}
 
 \section{\cx{Federated training results}}\label{app:results_fed:3}
-Figure~\ref{fig:exp_3} \cx{shows learning curves for the comparison in} Table~\ref{tab:exp_3} in the main text. The figure additionally shows Muon with a server-side LMO, \cx{whose final accuracy is close to client-side Muon's.}
+\cx{Figure~\ref{fig:exp_3} shows the IID learning curves for Table~\ref{tab:exp_3}, including a full-precision server-side Muon control. Both gradient-side EF21 variants average client estimators before a single server polar step. The heterogeneous comparison varies both feedback placement and aggregation rule across methods.}
 
 \cx{EF21-SignMuon finishes below SignMuon, with a larger accuracy gap than in centralized training} (Table~\ref{tab:cifar_main}).
 
@@ -466,11 +498,44 @@ Figure~\ref{fig:exp_3} \cx{shows learning curves for the comparison in} Table~\r
 \begin{figure*}[!t]
     \centering
     \includegraphics[width=\textwidth]{images/federated_images/fig_federated_main.pdf}
-    \caption{CIFAR-10 federated learning on CNN2 at $N=11$ clients and batch $192$ per client, every method evaluated on the exact server model $\mathbf{X}_t$.}
+    \caption{\cx{IID} CIFAR-10 federated learning on CNN2 at $N=11$ clients and batch $192$ per client, every method evaluated on the exact server model $\mathbf{X}_t$.}
     \label{fig:exp_3}
 \end{figure*}
 
+\FloatBarrier
+\subsection{\cx{Federated protocol and learning rates}}\label{app:fed_heterogeneous}
+\begin{codex}
+For both client partitions, each round uses gradients accumulated over three minibatches of up to $64$ examples at each client's current parameters. Client objectives have equal weight. We use CNN2, EMA momentum $0.9$, and the cosine schedules described in Appendix~\ref{app:repro}. Test accuracy for EF21-MuonSign uses the server model $\mathbf{X}$.
 
+On the heterogeneous partition, we transfer the IID-selected rates and repeat the validation search with the same initial grids and boundary extensions (Appendix~\ref{app:repro}). We evaluated $72$ validation trials, including two additional lower rates for MuonSign to bracket its selected rate. Every heterogeneous winner in Table~\ref{tab:fed_tuning} lies in the interior of its search grid. We pair final seeds across methods within each partition. Muon has the same transferred and retuned rate, so those final runs are shared.
+\end{codex}
+
+\begin{table}[!htb]
+\centering
+\footnotesize
+\begin{codex}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Optimizer} & \textbf{IID $\eta_0$} & \textbf{Heterogeneous $\eta_0$} & \textbf{IID rounds to $80\%$} \\
+\midrule
+Muon           & $0.1$   & $0.1$            & $260$ \\
+SignMuon       & $0.1$   & $0.005$          & $540$ \\
+EF21-SignMuon  & $0.02$  & $0.2$            & $640$ \\
+MuonUSign      & $0.05$  & $0.001$          & $500$ \\
+EF21-MuonSign  & $0.05$  & $0.02$           & $980$ \\
+EF21-MuonUSign & $0.01$  & $0.02$           & $900$ \\
+MuonSign       & $0.02$  & $5\times10^{-5}$ & $860$ \\
+SGD            & $0.05$  & $0.1$            & $1240$ \\
+SignSGD        & $0.01$  & $0.0005$         & $1140$ \\
+Adam           & $0.001$ & $0.0005$         & --- \\
+\bottomrule
+\end{tabular}
+\end{codex}
+\caption{\cx{Validation-selected learning rates for Table~\ref{tab:exp_3}. The final column gives the mean first round reaching $80\%$ test accuracy on IID clients. All five seeds reach the target for each reported mean. The dash indicates zero seeds reaching the target.}}
+\label{tab:fed_tuning}
+\end{table}
+
+\FloatBarrier
 \section{\cx{Language-modelling details}}\label{app:nanogpt}
 
 \begin{figure*}[!t]
@@ -484,7 +549,7 @@ Figure~\ref{fig:exp_3} \cx{shows learning curves for the comparison in} Table~\r
 
 \paragraph{Hyperparameters.} Matrix/gate optimizer: $\eta_0 = 0.06$ (\textsc{lmo} family) or $0.03$ (\textsc{sign} family), per-layer scaled by the unit-gain rule (Appendix~\ref{app:lrscale}); Nesterov momentum $\mu = 0.95$, warmed up linearly from $0.85$ over the first $300$ steps and cooled back to $0.85$ over the last $50$; weight decay $0$; $\eta$ constant then linearly cooled to $0.1\eta_0$ over the final $45\%$ of the $2290$ scheduled iterations, with the $40$-step extension held at that floor; LMO by $5$ Polar-Express iterations. \cx{Distributed Adam:} $\eta = 0.008$, $\beta = (0.65, 0.95)$, $\varepsilon = 10^{-8}$, no weight decay, per-parameter multipliers $75$ on embeddings and $5$ on scalars, stepped every other iteration.
 
-\paragraph{\cx{Hardware and timing.}} \cx{Runs use} one $8\times$H100 SXM node ($80$\,GB per GPU), driver $595.71.05$, running PyTorch $2.10.0{+}\mathrm{cu}128$ under Python $3.12.3$, \cx{with} one process per GPU. \cx{Each update uses gradients averaged across the eight GPUs.}
+\paragraph{\cx{Hardware and timing.}} \cx{Runs use} one $8\times$H100 SXM node ($80$\,GB per GPU), driver $595.71.05$, running PyTorch $2.10.0{+}\mathrm{cu}128$ under Python $3.12.3$, \cx{with} one process per GPU. \cx{Each update uses uncompressed gradients averaged across the eight GPUs.}
 
 \begin{figure}[!t]
 \centering
@@ -495,7 +560,7 @@ Figure~\ref{fig:exp_3} \cx{shows learning curves for the comparison in} Table~\r
 
 \paragraph{Compressor diagnostics.} Table~\ref{tab:nanogpt_diag} reports, per layer type at the final step, the contraction each scaled sign achieves, $\alpha(\boldsymbol{\Delta}) = \|\boldsymbol{\Delta}\|_1^2/(d\|\boldsymbol{\Delta}\|_F^2)$, and the relative estimator lag. \cx{By Lemma~\ref{lem:signcontr}, $1-\alpha(\boldsymbol{\Delta})$ is the fraction of the squared Frobenius residual remaining after compression. The small downlink contraction on} $\mathtt{c\_proj}$ \cx{therefore gives weak residual correction.}
 
-\paragraph{\cx{Server and broadcast models.}} \cx{Figure~\ref{fig:nanogpt_diag} tracks EF21-MuonSign's relative model gap by layer type. The persistent gap is concentrated in the zero-initialized MLP output projections} ($\mathtt{c\_proj}$). \cx{The server model has higher final validation loss than the broadcast model} (Table~\ref{tab:nanogpt}).
+\paragraph{\cx{Server and client models.}} \cx{Figure~\ref{fig:nanogpt_diag} tracks EF21-MuonSign's relative model gap by layer type. The persistent gap is concentrated in the zero-initialized MLP output projections} ($\mathtt{c\_proj}$). \cx{The server model has higher final validation loss than the client model} (Table~\ref{tab:nanogpt}).
 
 \begin{table}[!t]
 \centering\small
@@ -610,7 +675,7 @@ $h$ & $0.513$ & $0.515$ & $0.490$ & $0.561$ \\
 
 
 \paragraph{\cx{Normalization ablation.}}
-\cx{For federated learning on CNN2, re-tuning the learning rates under each normalization preserves the method ranking} (Table~\ref{tab:rule_ablation}).
+\cx{For IID federated learning on CNN2, re-tuning the learning rates under each normalization preserves the method ranking} (Table~\ref{tab:rule_ablation}).
 
 
 \begin{table}[!t]
@@ -826,27 +891,7 @@ $\|\mathbf X_{t+1}\|_F\le(1-\eta_t\lambda_{\mathrm{wd}})\|\mathbf X_t\|_F+\eta_t
 \par\medskip
 
 \paragraph{\cx{Federated methods.}}
-\cx{Algorithms~\ref{alg:fed_workerlmo}--\ref{alg:fed_serverlmo} use the compressor choices in Table~\ref{tab:fed_master}. Clients evaluate gradients at the broadcast model and take no local parameter steps. CIFAR-10 gradients accumulate three mini-batches of $64$ at fixed weights with frozen BatchNorm statistics (Appendix~\ref{app:repro}). Plain signs are aggregated by majority vote, with ties resolved by a fair coin \citep{bernstein2019signsgdmajority}; EF21 scaled residuals are averaged \citep{gruntkowska2025error}. Communication costs are given in Appendix~\ref{app:commacct}.}
-
-\begin{table}[H]
-    \centering\small
-    \setlength{\tabcolsep}{5pt}
-    \begin{tabular}{@{}lccc@{}}
-    \toprule
-    \textbf{Method} & \textbf{LMO} & \textbf{Uplink $\mathcal{C}^{\uparrow}$} & \textbf{Downlink $\mathcal{C}^{\downarrow}$} \\
-    \midrule
-    SignMuon        & worker & sign\,/\,MV & exact  \\
-    EF21-SignMuon   & worker & EF21        & exact  \\
-    \addlinespace
-    MuonUSign       & server & sign\,/\,MV & exact  \\
-    MuonSign        & server & sign\,/\,MV & sign   \\
-    EF21-MuonUSign  & server & EF21        & exact  \\
-    EF21-MuonSign   & server & EF21        & EF21-P \\
-    \bottomrule
-    \end{tabular}
-    \caption{The six federated methods \cx{from Algorithms~\ref{alg:fed_workerlmo}--\ref{alg:fed_serverlmo}}. ``MV'': majority vote; ``EF21-P'': primal (model-side) error feedback; ``exact'': the server applies no downlink compressor. \cx{Communication costs: Appendix~\ref{app:commacct}.}}
-    \label{tab:fed_master}
-\end{table}
+\cx{Table~\ref{tab:fed_master} gives the messages for Algorithms~\ref{alg:fed_workerlmo}--\ref{alg:fed_serverlmo}. The \texttt{exact} downlink broadcasts the full-precision model. EF21-P sends the signs and scale of $\mathbf X_t-\mathbf W_{t-1}$ to update the client model by~\eqref{eq:two_models}. Clients evaluate gradients at their current parameters and take no local parameter steps. CIFAR-10 gradients accumulate three mini-batches of $64$ at fixed weights with frozen BatchNorm statistics (Appendix~\ref{app:repro}). Plain signs are aggregated by majority vote, with ties resolved by a fair coin \citep{bernstein2019signsgdmajority}; EF21 scaled residuals are averaged \citep{gruntkowska2025error}. Communication costs are given in Appendix~\ref{app:commacct}.}
 
 \begin{algorithm}[H]
 \algnarrow

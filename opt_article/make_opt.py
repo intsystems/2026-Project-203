@@ -143,15 +143,9 @@ _COMMENT = re.compile(r"(?<!\\)%")
 # then records the page, which is the one OPT's limit is counted against.
 BODY_END_LABEL = "opt:endofmaintext"
 
-# Sentences in the AAAI appendix that stop being true once the cut moves what
-# they point at.  Each must match exactly once; the build stops if one does
-# not, rather than shipping a document that says the opposite of where a table
-# is.  Applied before the reference links are rewritten, so the patterns are
-# the source's own spelling.
+# OPT-specific formatting in the shared appendix. Each patch matches the
+# source exactly once before reference links are rewritten.
 APPENDIX_PATCHES = [
-    (r"Table~\ref{tab:exp_3} in the main text",
-     r"Table~\ref{tab:exp_3}",
-     "the federated table sits in the appendix now, not the main text"),
     # The alignment table is the one that does not come back inside the measure
     # on \tabcolsep alone: seven columns, one of them headed "% of steps with
     # rho_t < 0".  A size down is the whole fix.
@@ -653,11 +647,10 @@ def patch_appendix(text: str) -> tuple[str, list[str]]:
 def splice_extra(text: str) -> str:
     r"""Insert opt_appendix_extra.tex just after the \appendix command.
 
-    It goes first, ahead of the AAAI appendix's own sections, because what
-    it holds is main-text material: a reader looking for the federated results
-    the five-page limit displaced should not have to pass the proofs first.
+    It goes first, ahead of the AAAI appendix's own sections, so that
+    readers can find the setup and benchmark tables before the proofs.
     """
-    extra = OPT_APPENDIX_EXTRA.read_text(encoding="utf-8").rstrip()
+    extra = flatten(OPT_APPENDIX_EXTRA).rstrip()
     for lineno, line in enumerate(text.splitlines()):
         if re.fullmatch(r"\s*\\appendix\s*", code_of(line)):
             lines = text.splitlines()

@@ -16,19 +16,17 @@
 %    the EF21 estimator display (10)    -> App. \ref{app:hyp} (already there)
 %    the two-model display (11)         -> opt_appendix_extra.tex
 %    memory cost, the sqrt(r) penalty   -> App. \ref{app:hyp} (already there)
-%    Sec. 5.2, federated experiments    -> opt_appendix_extra.tex, with Table 1
+%    federated protocol and tuning      -> shared AAAI appendix
 %    the CIFAR and nanoGPT tables       -> opt_appendix_extra.tex
 %
-%  The two experiment figures came the other way, out of the appendix and into
-%  Secs. 4.1 and 4.2: at five pages a curve earns its space and the digits
-%  behind it do not.  What was left was then cut by about a third again,
-%  sentence by sentence.
+%  The main text includes the joint federated table shared with AAAI and
+%  the CIFAR-10 and nanoGPT figures.
 %
 %  Labels the appendix points at must survive somewhere, or its references go
 %  undefined.  These are kept here deliberately, however tempting the cut:
-%  as:1, as:2 (19 references), eq:three_placements, eq:lin_obj,
+%  as:1, as:2, as:3, eq:three_placements, eq:lin_obj,
 %  eq:lin_increment, eq:efsm_est, eq:unit_gain_main, th:ef_div,
-%  fig:divergence_plot, fig:cifar_results, fig:nanogpt, sec:proState,
+%  fig:divergence_plot, fig:cifar_results, fig:nanogpt, tab:exp_3, sec:proState,
 %  sec:theory, sec:exp_nanogpt.  eq:signa_general, eq:two_models,
 %  tab:cifar_main and tab:nanogpt are kept in opt_appendix_extra.tex.
 %  make_opt.py checks all of this before compiling.
@@ -37,19 +35,17 @@
 \maketitle
 
 \begin{abstract}\label{sec:abs}
-  \begin{claude}
-  SignMuon compresses the Muon update to one bit per parameter by taking the elementwise sign of the Muon Linear Minimization Oracle (LMO) direction: the most direct way to give a matrix-aware optimizer a one-bit budget. It outperforms SignSGD empirically, yet it can ascend even on a linear function. Signing the gradient \emph{before} the oracle rather than after does not repair this: we exhibit a small explicit instance on which sign-before (MuonUSign) and sign-on-both-sides (MuonSign) ascend as well, so no placement of the sign around the oracle descends in general. Error feedback does not repair sign-after either: applied to the \emph{output} of the oracle it fails for every smoothness constant, step size and momentum. Applied to the \emph{gradient} it does work, and EF21-MuonUSign and EF21-MuonSign attain the standard $\mathcal{O}(T^{-1/2})$ rate for the squared gradient norm on smooth nonconvex problems, the latter at one bit in each direction. Our experiments then reverse this order: across CIFAR-10, its federated split and the nanoGPT speedrun the strongest compressed method is sign-\emph{after}, precisely the placement we prove divergent, with the provably convergent variants behind it.
-  \end{claude}
+  \cx{We study sign compression before, after, and on both sides of Muon's polar update. Each placement can produce ascent on a linear objective. Applying EF21 to the polar output can cause divergence on a smooth objective bounded below. With gradient-side error feedback, EF21-MuonUSign and EF21-MuonSign inherit convergence guarantees from EF21-Muon and compress the uplink or both directions. On CIFAR-10, SignMuon performs comparably to Muon in centralized and homogeneous federated training. The two gradient-side variants lead on label-skewed clients and retain nearly the same accuracy across partitions with either learning-rate protocol.}
 \end{abstract}
 
 \section{Introduction}\label{sec:intro}
-In distributed training over a limited link, communication rather than computation is the binding cost. Compression is the standard remedy \cite{bernstein2018signsgd,bernstein2019signsgdmajority,beznosikov2020biased}. SignSGD is its extreme point: one bit per coordinate, at a small cost in accuracy, but it discards matrix structure. Muon exploits that structure, orthonormalizing the momentum matrix before stepping \cite{jordan2024muon,bernstein2024old,shah2025practical}\cl{: its step is the Linear Minimization Oracle (LMO) of the spectral norm, and it is transmitted as a \emph{dense} matrix at full precision. We compress that step with a sign, placed \emph{after} the oracle, \emph{before} it, or on both sides:} \textbf{SignMuon}, $\operatorname{sign}(\operatorname{LMO}(\cdot))$; \textbf{MuonUSign}, $\operatorname{LMO}(\operatorname{sign}(\cdot))$; and \textbf{MuonSign}, $\operatorname{sign}(\operatorname{LMO}(\operatorname{sign}(\cdot)))$. SignMuon and MuonSign emit a $\pm1$-valued step, so uplink and downlink alike cost one bit.
+\cx{Sign compression sends one bit per coordinate of an update \cite{bernstein2018signsgd,bernstein2019signsgdmajority,beznosikov2020biased}. Muon uses matrix structure by orthogonalizing momentum with the spectral-norm linear minimization oracle (LMO), which produces a dense update \cite{jordan2024muon,bernstein2024old,shah2025practical}. We place the sign after the LMO (SignMuon), before it (MuonUSign), or on both sides (MuonSign).}
 
 \cl{SignMuon, MuonUSign and MuonSign do not descend in general: each} can \emph{ascend} on a linear objective at every step size and every momentum, SignMuon on a $4\times4$ gradient (Theorem~\ref{th:1}), MuonUSign and MuonSign on \cl{a $5\times5$ gradient they share} (Theorems~\ref{th:2}--\ref{th:3}). Error feedback is the standard repair for a biased compressor. \cl{For sign-after it does not help}: applied to the \emph{output} of the oracle it fails for every triple $(L,\eta,\mu)$ (Theorem~\ref{th:ef_div}). No step-size rule built from the smoothness and momentum constants can make it convergent. Applied to the \emph{gradient}, however, it restores convergence: adapting EF21-Muon~\citep{gruntkowska2025error} gives \textbf{EF21-MuonUSign} and \textbf{EF21-MuonSign}, which \cl{attain $\min_{t\le T}\mathbb{E}\|\nabla f(\mathbf{X}_t)\|_*^2=\mathcal{O}(T^{-1/2})$, the standard rate for smooth nonconvex problems}, at a one- and a two-sided one-bit budget.
 
-\cl{The guarantees do not predict which method performs best in practice.} On centralized CIFAR-10 with a ResNet-18, on federated CIFAR-10 (Appendix~\ref{app:opt:fed}), and on the nanoGPT speedrun, the \cl{strongest} compressed method \cl{signs \emph{after} the oracle}, the placement error feedback cannot repair\cl{, and} EF21-MuonUSign and EF21-MuonSign consistently trail it. \cl{The counterexamples are worst-case constructions; random instances do not reproduce them (Section~\ref{sec:theory}).}
+\cx{We compare the placements on centralized CIFAR-10, nanoGPT, and federated CIFAR-10 with IID and label-skewed clients (Table~\ref{tab:exp_3}).}
 
-\paragraph{Related work.} We build on the interpretation of Muon as an LMO method \citep{bernstein2024old,pethick2025training,riabinin2025gluon} and on the error-feedback framework of \citet{gruntkowska2025error} for bidirectionally compressed Muon. The sign-before and both-sides placements are new, as are the two EF21 methods; SignMuon was proposed concurrently by \citet{mishra2026signmuon}, whose guarantee, we show in Appendix~\ref{app:mishra}, applies to a different method. Appendix~\ref{app:opt:related} gives the full account.
+\paragraph{Related work.} We build on the interpretation of Muon as an LMO method \citep{bernstein2024old,pethick2025training,riabinin2025gluon} and on the error-feedback framework of \citet{gruntkowska2025error} for bidirectionally compressed Muon. The sign-before and both-sides placements are new, as are the two EF21 methods. \cx{SignMuon was proposed concurrently by \citet{mishra2026signmuon}. Appendix~\ref{app:mishra} compares both versions, including the conditional vote bounds of v2~\citep{mishra2026signmuonv2}.} Appendix~\ref{app:opt:related} gives the full account.
 
 \section{Problem Statement}\label{sec:proState}
 
@@ -62,6 +58,8 @@ $f(\mathbf{X}) \ge f^*$ for all $\mathbf{X}$; where explicitly invoked, each loc
 \begin{assumption}[\textbf{Layer-wise smoothness}]\label{as:2}
 For every layer $i$ and all $\mathbf{X},\mathbf{Y}$, $\|\nabla_i g(\mathbf{X}) - \nabla_i g(\mathbf{Y})\|_{*} \le L_i^{g}\,\|\mathbf{X}_i - \mathbf{Y}_i\|_{2\to 2}$ for $g = f$ (constant $L_i$) and $g = f_j$ (constant $L_{i,j}$). Appendix~\ref{app:prelim} gives a weaker $(L^0,L^1)$ form, used only in Corollary~\ref{cor:l0l1}, and records the strength of the quantifier over arbitrary $\mathbf{X},\mathbf{Y}$.
 \end{assumption}
+
+\input{../aaai_article/signmuon_stochastic_gradient}
 
 An LMO minimizes the first-order model over the unit ball of a norm, returning the steepest-descent direction in it. For $\mathbf{M}\in\mathbb{R}^{m\times n}$ with rank-$r$ SVD $\mathbf{U}\boldsymbol{\Sigma}\mathbf{V}^\top$ the LMO direction is $A(\mathbf{M})=-\mathbf{U}\mathbf{V}^\top$; we write $\operatorname{polar}(\mathbf{M}):=-A(\mathbf{M})$, an orthogonalization, unscaled. The reference implementation and the RMS$\to$RMS interpretation rescale it by positive per-layer constants, invisible to $\operatorname{sign}(\cdot)$\cl{; we absorb them into the step size (Appendices~\ref{app:prelim} and~\ref{app:lrscale}).}
 
@@ -77,7 +75,11 @@ An LMO minimizes the first-order model over the unit ball of a norm, returning t
 \operatorname{sign}\!\bigl(\operatorname{polar}(\operatorname{sign}(\tilde{\mathbf{M}}_t))\bigr) & \text{(MuonSign: both)}.
 \end{cases}
 \end{equation}
-Throughout, $\operatorname{sign}(0)$ is resolved to an independent random $\pm1$, keeping the transmitted alphabet binary. \cl{Every method transmits one bit per matrix parameter on the uplink. On the downlink SignMuon and MuonSign distribute a $\pm1$-valued matrix and cost one bit again, whereas MuonUSign applies $\operatorname{polar}(\cdot)$ on the server, which is dense and goes at full precision.} Appendix~\ref{app:alg} gives the algorithms and the federated protocol.
+Throughout, $\operatorname{sign}(0)$ is resolved to an independent random $\pm1$, keeping the transmitted alphabet binary. \cx{Equations~\eqref{eq:signa_general} and~\eqref{eq:three_placements} give the single-client case of the plain updates in Algorithms~\ref{alg:fed_workerlmo}--\ref{alg:fed_serverlmo}. With multiple clients, the server takes a majority vote of plain signs and averages EF21 messages (Table~\ref{tab:fed_master}).}
+
+\begin{table}[!ht]
+\input{../aaai_article/signmuon_method_matrix}
+\end{table}
 
 % Declared ahead of its first reference: a float can only move forward on the
 % page, and from the next subsection it would land after the text discussing it.
@@ -96,7 +98,7 @@ We refute the descent property on \emph{linear} objectives:
 \label{eq:lin_obj}
 f(\mathbf{X})=\langle \mathbf{G},\mathbf{X}\rangle,\qquad \nabla f(\mathbf{X})\equiv \mathbf{G}.
 \end{equation}
-Gradient descent and full-precision Muon drive $f\to-\infty$ here, so a rule that drives $f\to+\infty$ is unambiguously ascending. (Remark~\ref{rem:efsm_bdd} restores Assumption~\ref{as:1} without moving any trajectory.) Whatever the momentum, the step is the constant matrix $\mathbf{s}(\mathbf{G})$, so momentum affects neither convergence nor divergence (Proposition~\ref{prop:reduction}). The increment is
+Gradient descent and full-precision Muon drive $f\to-\infty$ here, so a rule that drives $f\to+\infty$ is unambiguously ascending. \cx{The softplus form in Appendix~\ref{app:proof_th3} satisfies Assumption~\ref{as:1} and preserves the iterates.} Whatever the momentum, the step is the constant matrix $\mathbf{s}(\mathbf{G})$, so momentum affects neither convergence nor divergence (Proposition~\ref{prop:reduction}). The increment is
 \begin{equation}
 \label{eq:lin_increment}
 f(\mathbf{X}_{t})-f(\mathbf{X}_{t-1})=-\eta_t\,\bigl\langle \mathbf{G},\ \mathbf{s}(\mathbf{G})\bigr\rangle .
@@ -133,7 +135,7 @@ For every $L>0$, step size $\eta>0$, momentum coefficient $\mu\in[0,1)$, and eit
 The construction (Appendix~\ref{app:proof_th4}) turns the shared magnitude against the method. A $2\times2$ target whose large off-diagonal reverses sign every step holds $\alpha_t$ at $\Theta(1)$; the small diagonal constant is then overshot at every step, its estimate settling into a period-two cycle whose average has the \emph{wrong} sign. Neither dimension nor momentum is implicated (Appendix~\ref{app:proof_th4}): $2\times2$ is where the worst-case contraction $1/d$ of the scaled sign is most favourable.
 
 \subsection{Error Feedback on the Gradient Works}
-The defect is the target, not the shared magnitude. Error feedback needs a target that varies with the step size; $\operatorname{polar}(\tilde{\mathbf{M}}_t)$ is not Lipschitz in its argument, so it can move by $\Theta(1)$ between consecutive rounds however small $\eta$ is. Compressing the \emph{gradient} in its place restores that dependence. \cl{The resulting method is EF21-Muon~\citep{gruntkowska2025error} with the scaled sign $\mathcal{C}(\mathbf{Y}) = \operatorname{mean}|\mathbf{Y}|\,\operatorname{sign}(\mathbf{Y})$ on every compressed link: one bit per parameter, plus one scalar per layer.} \textbf{EF21-MuonUSign} takes the pair $(\mathcal{C},I)$: a compressed uplink, a full-precision model back. It maintains a gradient estimator $\mathbf{g}_t^{\mathrm{est}}$ from the residual $\tilde{\mathbf{M}}_t-\mathbf{g}_{t-1}^{\mathrm{est}}$ exactly as in \eqref{eq:efsm_est}, then steps $\mathbf{X}_t=\mathbf{X}_{t-1}-\eta_t\mathbf{D}_t$ with $\mathbf{D}_t=-A(\mathbf{g}_{t}^{\mathrm{est}})$, the polar factor of the estimator rather than of $\nabla f$. \textbf{EF21-MuonSign} takes $(\mathcal{C},\mathcal{C})$, one bit each way. Its downlink is a second error-feedback loop, on the \emph{model} rather than the gradient\cl{, splitting the method into a server model $\mathbf{X}_t$, which the guarantee bounds, and a broadcast model $\mathbf{W}_t$, where every gradient is evaluated (Appendix~\ref{app:opt:fed}).}
+\cx{The polar factor can change by $\Theta(1)$ even for small $\eta$. With momentum as the target, EF21-Muon~\citep{gruntkowska2025error} uses smoothness to control estimation error. With one client, both methods use \eqref{eq:efsm_est} with target $\tilde{\mathbf M}_t$ and estimate $\mathbf g_t^{\mathrm{est}}$, then step $\mathbf X_t=\mathbf X_{t-1}-\eta_t\operatorname{polar}(\mathbf g_t^{\mathrm{est}})$. In EF21-MuonSign, the server sends the signs and scale of $\mathbf X_t-\mathbf W_{t-1}$. Each client adds the scaled signs to its previous model $\mathbf W_{t-1}$ and computes its next gradient at the resulting client model $\mathbf W_t$ (see~\eqref{eq:two_models}).}
 
 \cx{Under Assumptions~\ref{as:1}--\ref{as:3}, with the horizon-tuned sharp steps of Corollary~\ref{cor:smooth} or Theorem~\ref{thm:nesterov_conv}, both methods with EMA or Nesterov reach $\tfrac1T\sum_{t<T}\mathbb E\|\nabla f(\mathbf X_t)\|_*^2=\mathcal O(T^{-1/2})$. Corollary~\ref{cor:accuracy_budget} gives explicit momentum and query budgets with a $1/N$ leading variance term. For fixed momentum and constant/cosine learning rates, Corollary~\ref{cor:radius_schedules} bounds the weighted mean gradient norm by an $\mathcal O(T^{-1})$ transient plus explicit stepsize and noise residuals, under ordinary smoothness and exact polar updates. The scaled-sign downlink adds rank dependence (Remark~\ref{rem:normmismatch}).}
 
@@ -148,10 +150,10 @@ We compare all six sign-based methods against Muon, SignSGD, SGD and Adam. Only 
 \qquad
 \lambda_\ell^{\textsc{sign}}=1/\sqrt{n},
 \end{equation}
-where $\mathbf{P}_\ell$ is \cx{the idealized family step (Appendix~\ref{app:lrscale})}. The criterion is that every layer receive the same root-mean-square input--output gain \citep{yang2023spectral,large2024modular}. Its \textsc{lmo} \cx{multiplier} reproduces the aspect-ratio factor the reference Muon implementation applies \citep{jordan2024muon}\cl{; we apply} the same criterion \cl{to} the \textsc{sign} family, for which no convention exists (Appendix~\ref{app:lrscale}).
+\cx{Here $\mathbf{P}_\ell$ is the idealized family step. The rule equalizes layerwise root-mean-square input--output gain \citep{yang2023spectral,large2024modular} and recovers Muon's aspect-ratio factor for polar steps \citep{jordan2024muon} (Appendix~\ref{app:lrscale}).}
 
 \subsection{Image Classification}
-We train a ResNet-18 adapted to low-resolution images on CIFAR-10 \cite{krizhevsky2009cifar} for $75$ epochs, $\eta_0$ cosine-annealed to zero and selected per method on a held-out split. Numbers average three seeds; differences below the seed spread are not claimed (Appendix~\ref{app:repro}).
+\cx{We train a ResNet-18 adapted for CIFAR-10 \cite{krizhevsky2009cifar} with cosine learning-rate schedules and a base rate selected on held-out data for each method (Appendix~\ref{app:repro}).}
 
 \begin{figure}[!tb]
     \centering
@@ -161,25 +163,31 @@ We train a ResNet-18 adapted to low-resolution images on CIFAR-10 \cite{krizhevs
 \end{figure}
 
 
-SignMuon ranks first, by less than one seed spread over Muon (Figure~\ref{fig:cifar_results}). The separation that resolves is the $1.2$ points over SignSGD. SignSGD spends the same budget without the \textsc{lmo}, so the geometry accounts for the gap, not the compressor. Error feedback is not free here: EF21-SignMuon lies $0.29$ points below SignMuon, against standard deviations of $0.11$ and $0.15$. Both families order the placements after, before, both sides. 
-%Federation sharpens the ordering (Appendix~\ref{app:opt:fed}): SignMuon exceeds SignSGD by $4.3$ points there, at one bit in both directions. 
+\cx{SignMuon finishes close to Muon and ahead of SignSGD. It also reaches the accuracy target earlier than SignSGD, SGD and Adam (Table~\ref{tab:cifar_main}).}
+
+\subsection{\cx{Federated Learning}}\label{sec:exp_fed}
+\begin{table}[!tb]
+\input{../aaai_article/signmuon_federated_table}
+\end{table}
+
+\begin{codex}
+We compare homogeneous and label-skewed CIFAR-10 partitions with full participation and no local parameter updates. SignMuon comes close to Muon on IID clients and loses accuracy under label skew even after retuning. Both gradient-side EF21 variants retain near-IID accuracy and lead with transferred and retuned learning rates (Table~\ref{tab:exp_3}, Appendix~\ref{app:fed_heterogeneous}).
+\end{codex}
 
 \subsection{Language Modelling}\label{sec:exp_nanogpt}
 
 \begin{figure}[!tb]
 \centering
 \includegraphics[width=0.43\textwidth]{images/nanogpt/fig_nanogpt_main.pdf}
-\caption{NanoGPT speedrun, $8\times$H100: validation loss against optimizer step, one run per method. EF21-MuonSign is drawn at its broadcast model $\mathbf{W}$.}
+\caption{NanoGPT speedrun, $8\times$H100: validation loss against optimizer step, one run per method. \cx{The EF21-MuonSign curve uses the client model $\mathbf W$.}}
 \label{fig:nanogpt}
 \end{figure}
 
 
-We test where the matrices are large enough for the layer-rank dependence of Corollary~\ref{cor:smooth} to take effect: \cl{the modded-nanoGPT speedrun (record \#40) on $8\times$H100 \citep{jordan2024moddednanogpt}, whose hidden matrices are $768\times3072$. Each method replaces Muon on the hidden matrices and gates}\cx{; embeddings, scalar parameters, and the output head retain distributed Adam}. \cl{Rates are fixed a priori by \eqref{eq:unit_gain_main}, one $\eta_0$ per \emph{family}, so every contrast is matched-hyperparameter (Appendix~\ref{app:nanogpt}).}
+\cx{We evaluate the modded-nanoGPT speedrun \citep{jordan2024moddednanogpt}, replacing Muon on the hidden matrices and gates. We fix the base learning rate per update family (Appendix~\ref{app:nanogpt}).}
 
-\cx{All six sign--LMO compositions improve on SignSGD in validation loss} (Figure~\ref{fig:nanogpt}, Table~\ref{tab:nanogpt}). \cx{The best compressed methods, EF21-SignMuon and SignMuon, achieve validation losses close to full-precision Muon at similar wall-clock times.} The target they compress is an orthogonal factor whose entries stay evenly spread.
-
-The two models of EF21-MuonSign separate at this width. \cx{Gradients are evaluated at the broadcast model} $\mathbf{W}$, \cx{whose validation loss is close to EF21-MuonUSign's.} The server model $\mathbf{X}$, which the guarantee bounds, \cx{has} $2.2$ nats \cx{higher validation loss}. \cx{Appendix~\ref{app:nanogpt} reports the largest relative model gap on the zero-initialized MLP output projections}.
+\cx{SignMuon and EF21-SignMuon approach Muon's validation loss at similar wall-clock times, and all six sign--LMO variants improve on SignSGD in these runs (Table~\ref{tab:nanogpt}). EF21-MuonSign's server model $\mathbf{X}$ has substantially higher validation loss than the client model $\mathbf W$, where gradients are evaluated (Appendix~\ref{app:nanogpt}).}
 
 \section{Conclusion}\label{sec:conclusion}
 
-\cl{Every placement of the sign around the Muon oracle can turn the update into an ascent direction on a linear objective, at every step size and momentum: SignMuon after the oracle, MuonUSign before it, MuonSign on both sides.} Whether error feedback repairs \cl{this} depends on where it is applied. Applied to the \emph{gradient}, it attains the standard nonconvex rate; applied to the \emph{polar factor}, it fails for every $(L,\eta,\mu)$. \cl{In all three settings the strongest compressed method signs \emph{after} the oracle, where no guarantee is available, and the two provably convergent methods trail it.} The counterexamples rule out a guarantee for every problem in the class. \cl{Whether a guarantee holds under further conditions that ordinary problems satisfy is the open question.}
+\cx{Every sign placement can produce ascent, and EF21 on the polar output can diverge. The gradient-side variants inherit convergence guarantees and retain near-IID accuracy under the tested label skew. SignMuon remains competitive with homogeneous clients. Appendix~\ref{app:signmuon_conditional} proves its convergence under a uniform alignment condition.}
