@@ -1,5 +1,5 @@
 # What make_newinml.py produces. Regenerate with:
-#   python make_newinml.py --source opt
+#   python make_newinml.py --mode final
 #   python make_newinml.py --source icomp
 #
 # The compiled PDFs are tracked; the zips and the build directories are not.
@@ -7,4 +7,5 @@ build/
 .build-work/
 .source-work/
 *_newinml.zip
+*_newinml_final.zip
 __pycache__/

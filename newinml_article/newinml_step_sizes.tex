@@ -1,0 +1,13 @@
+\begin{codex}
+\paragraph{Per-layer step sizes.}
+On an $m\times n$ layer $\ell$, we scale the base rate by $\eta_\ell=\eta_0\lambda_\ell$. For the idealized step $\mathbf P_\ell$, the unit-gain rule gives
+\begin{equation}
+\label{eq:unit_gain_main}
+\lambda_\ell=\frac{\sqrt m}{\|\mathbf P_\ell\|_F},
+\qquad
+\lambda_\ell^{\textsc{lmo}}=\sqrt{\max(1,m/n)},
+\qquad
+\lambda_\ell^{\textsc{sign}}=1/\sqrt n.
+\end{equation}
+Appendix~\ref{app:lrscale} derives the multipliers. Table~\ref{tab:ef21_coverage} relates the experimental schedules to the EF21 guarantees.
+\end{codex}

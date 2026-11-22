@@ -19,8 +19,8 @@ The server prints the local address. The configured port is 8766; use `--port 0`
 to choose another available port. Browser storage is tied to that address, so save
 to files before changing ports or clearing browser data.
 
-Read [the author handoff](03_RESPONSE_WORKSPACE.md) for the current draft counts,
-remaining evidence requests, and verification results. Read
+Read [the author handoff](03_RESPONSE_WORKSPACE.md) for the response exports,
+character counts, and evidence gaps. Read
 [the evidence ledger](02_REBUTTAL_PLAN.md) before changing scientific claims.
 
 | File or folder | Purpose |

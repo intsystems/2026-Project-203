@@ -184,64 +184,40 @@ pointer lives here, in the repository README, for the same reason: nothing under
 
 ## Editions
 
-The AAAI sources in `aaai_article/` are the one place the paper is written.
-Every other version is derived from them by a script that reads those sources
-and never writes to them, so a change made once reaches all four.
+The editions share the AAAI appendix, bibliography, and figures.
 
 | Edition | Build | Length |
 | :--- | :--- | :--- |
 | AAAI 2027 | `aaai_article/`, compiled directly | 7 pages + supplement |
 | arXiv | `python aaai_article/arxiv/make_arxiv.py` | one document, named authors |
-| OPT 2026 | `python opt_article/make_opt.py` | 6 pages + appendix |
-| NewInML @ NeurIPS 2026 | `python newinml_article/make_newinml.py` | 6 pages + appendix |
+| [OPT 2026](opt_article/signmuon_opt_final.pdf) | `python opt_article/make_opt.py --mode final` | 6 pages + appendix |
+| [NewInML @ NeurIPS 2026](newinml_article/aaai_newinml_final.pdf) | `python newinml_article/make_newinml.py --mode final` | 8 pages + appendix |
 
-The chain is linear: the arXiv and OPT builds read the AAAI sources, and the
-NewInML converter reads whatever the OPT build assembles. Each script reports
-undefined references, undefined citations, duplicate PDF destinations, overfull
-boxes and the length of the main text against its venue's limit, and refuses to
-ship a document that fails its own checks.
+The arXiv and NewInML builds read the AAAI main text. NewInML applies local
+cuts for the workshop format. OPT uses a separately shortened main text.
 
 ### After editing the AAAI sources
 
 ```sh
 python aaai_article/arxiv/make_arxiv.py      # arXiv
-python opt_article/make_opt.py               # OPT
-python newinml_article/make_newinml.py       # NewInML, via the OPT build
+python opt_article/make_opt.py --mode final         # OPT
+python newinml_article/make_newinml.py --mode final # NewInML
 ```
-
-What follows automatically, and what does not:
 
 | Edited | arXiv | OPT | NewInML |
 | :--- | :---: | :---: | :---: |
 | `signmuon_appendix.tex` | automatic | automatic | automatic |
 | `signmuon_preamble.tex` | automatic | automatic, and reported | automatic |
 | `references.bib`, `images/` | automatic | automatic | automatic |
-| `signmuon_body.tex` | automatic | **hand-ported** | follows the OPT body |
+| `signmuon_body.tex` | automatic | **hand-ported** | automatic with local cuts |
 
-The body is the one exception, and it is deliberate: the OPT edition's six
-pages are a cut of the AAAI twelve, which no rule reproduces. So the OPT build
-watches the AAAI body instead of reading it. When it moves, every build that
-depends on it says so, including the NewInML one:
-
-```
-FORK DRIFT
-  signmuon_body.tex has changed since opt_body.tex was last reconciled with it:
-  1 hunk(s), +2 -0 lines.
-  Read them with   python make_opt.py --drift
-```
-
-`--drift` prints the diff, so porting is a matter of reading a few hunks and
-deciding which belong in a six-page paper. `--reconciled` records the new state
-once you have. `newinml_article/` also converts an unrelated paper of its own,
-which is what its `--source` flag selects.
+Use `python opt_article/make_opt.py --drift` to inspect AAAI changes.
+Pass `--reconciled` after porting them to the OPT body.
 
 ## Lean formalization
 
-Selected theoretical results are formalized in [Lean 4](lean_proofs/README.md),
-including the four divergence results, scaled-sign contractivity, and finite-time
-convergence bounds for the EF21 methods with EMA and Nesterov momentum.
-The folder provides a theorem map,
-pinned dependencies, and build and axiom-audit instructions.
+Lean 4 proofs cover Theorems 1–4, scaled-sign contractivity, and EF21 convergence
+with EMA and Nesterov momentum. [Theorem map and verification](lean_proofs/README.md)
 
 ## Repository layout
 
@@ -256,6 +232,7 @@ pinned dependencies, and build and axiom-audit instructions.
 ├── paper/            the Russian-language version
 ├── slides/           talk and poster
 ├── lean_proofs/      Lean formalization  ->  lean_proofs/README.md
+├── research/         Supporting proof checks and experiment diagnostics
 ├── code/             everything runnable  ->  code/README.md
 │   ├── common/         optimizers, models, per-layer LR rules
 │   ├── centralized/    ResNet-18 / CIFAR-10

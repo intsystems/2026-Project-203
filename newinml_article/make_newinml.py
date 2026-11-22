@@ -7,15 +7,15 @@ NewInML asks for 2--8 pages excluding references, double-blind, on the NeurIPS
 another single-column venue is a preamble away from that, so this script does
 the preamble and nothing else.
 
-    python make_newinml.py                 # the OPT edition, anonymous
+    python make_newinml.py                 # SignMuon adapted from AAAI
+    python make_newinml.py --source opt   # the shorter OPT edition
     python make_newinml.py --source icomp  # the ICOMP article instead
     python make_newinml.py --mode final    # camera-ready: names shown
 
-It takes ONE shape of input: a standalone LaTeX article, preamble through
-\end{document}.  That is what makes it work for more than one source.  The OPT
-edition is not standalone, so the `opt` profile runs opt_article/make_opt.py
-first and converts what that assembles; the ICOMP article already is one, and
-is read where it lies.  A third source is a SOURCES entry, not a code path.
+The default profile reads the AAAI main text and appendix, with a shorter
+introduction, related work and step-size discussion. The opt profile converts
+the assembled OPT edition, and the icomp profile reads the active-dimension
+article.
 
 What the conversion does:
 
@@ -54,14 +54,16 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent          # newinml_article
 REPO = HERE.parent                              # repository root
+AAAI = REPO / "aaai_article"
 STYLE = HERE / "style"                          # neurips_2026.sty as NeurIPS ships it
 
 JOBNAME = "main"
 DEFAULT_BUILD = HERE / "build"
 WORKDIR = HERE / ".build-work"
 # One per source: two papers do not share an author list.
-def authors_file(source):
-    return HERE / ("newinml_authors_" + source + ".tex")
+def authors_file(source: str) -> Path:
+    paper = "signmuon" if source in {"aaai", "opt"} else source
+    return HERE / f"newinml_authors_{paper}.tex"
 
 # The venue.  2-8 pages excluding references, double-blind, NeurIPS 2026
 # workshop template; https://newinml.github.io/NewInML2026NeurIPS/
@@ -111,6 +113,15 @@ BODY_END_LABEL = "newinml:endofmaintext"
 # --------------------------------------------------------------------------
 
 SOURCES = {
+    "aaai": {
+        "label": "the AAAI article",
+        "assemble": None,
+        "main": AAAI / "v2_SignMuon_AAAI_full.tex",
+        "assets": AAAI,
+        "styles": ["aaai2027"],
+        "provides": [],
+        "retire": [],
+    },
     "opt": {
         "label": "the OPT 2026 edition",
         "assemble": ["python", str(REPO / "opt_article" / "make_opt.py"),
@@ -147,6 +158,8 @@ NEURIPS_PROVIDES = ["times", "natbib"]
 # ICOMP article as it stands, one per table and figure.  Loading float first
 # fixes all of them and changes nothing else.
 PRECEDE_HYPERREF = ["float", "subfig", "subfigure"]
+HYPERREF_PACKAGE = (r"\usepackage[colorlinks=true, linkcolor=blue, "
+                    r"citecolor=blue, urlcolor=magenta]{hyperref}")
 
 
 BANNER = r"""%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -156,7 +169,7 @@ BANNER = r"""%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %  Converted by newinml_article/make_newinml.py from {label}.
 %
 %  Edit the source, not this file, and rerun:
-%      python newinml_article/make_newinml.py --source {source}
+%      python newinml_article/make_newinml.py --source {source} --mode {mode}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 """
 
@@ -187,7 +200,11 @@ hypothesis,definition,table,figure,algorithm}\do{%
   \expandafter\providecommand\csname theH\@nimlc\endcsname{}%
   \expandafter\edef\csname theH\@nimlc\endcsname{%
     \noexpand\thesection.\expandafter\noexpand\csname the\@nimlc\endcsname}}
+\@ifpackageloaded{algorithmicx}{%
+  \providecommand{\theHALG@line}{}%
+  \renewcommand{\theHALG@line}{alg.\thealgorithm.\arabic{ALG@line}}}{}
 \makeatother
+\pdfstringdefDisableCommands{\def\hyperref[#1]#2{#2}}
 %%% -------------------------------------------------------------------------
 """
 
@@ -266,6 +283,51 @@ def split_document(text: str) -> tuple[str, str]:
             lines = text.splitlines()
             return "\n".join(lines[:lineno]), "\n".join(lines[lineno + 1:])
     raise SystemExit(r"no \begin{document} in the source article")
+
+
+def replace_aaai_span(body: str, start: str, end: str, filename: str) -> str:
+    """Replace a main-text passage with its NewInML version."""
+    first, last = body.find(start), body.find(end)
+    if not 0 <= first < last:
+        raise SystemExit(f"could not locate passage for {filename} in the AAAI text")
+    replacement = (HERE / filename).read_text(encoding="utf-8").strip()
+    return body[:first] + replacement + "\n\n" + body[last:]
+
+
+def adapt_aaai(preamble: str, body: str) -> tuple[str, str]:
+    """Set the workshop title and adapt the full AAAI article to one column."""
+    preamble, title_cmd, _ = _ax.split_preamble(preamble)
+    stamp = find_in_code(preamble, re.compile(r"\\pdfinfo\s*\{"))
+    if stamp is not None:
+        end = match_brace(preamble, preamble.index("{", stamp))
+        preamble = preamble[:stamp] + preamble[end:]
+    preamble = preamble.replace(r"\usepackage{cleveref}",
+                                HYPERREF_PACKAGE + "\n" + r"\usepackage{cleveref}", 1)
+    title = _ax.title_override() or _ax.title_of(title_cmd)
+    preamble = preamble.rstrip() + f"\n\\title{{{title}}}\n\\hypersetup{{pdftitle={{{title}}}}}"
+
+    body = replace_aaai_span(body, r"\section{Introduction}", r"\section{Problem Statement}",
+                             "newinml_introduction.tex")
+    body = replace_aaai_span(body,
+                            "\\begin{codex}\n" + r"\paragraph{Per-layer step sizes: the unit-gain heuristic.}",
+                            r"\paragraph{Descent in practice.}", "newinml_step_sizes.tex")
+    reproducibility = r"\label{app:repro}"
+    if body.count(reproducibility) != 1:
+        raise SystemExit("could not locate the reproducibility section for the schedule table")
+    coverage = flatten(AAAI / "signmuon_ef21_coverage.tex")
+    body = body.replace(reproducibility, f"{reproducibility}\n\n{coverage}", 1)
+
+    body = re.sub(r"\\(begin|end)\{(figure|table|algorithm)\*\}", r"\\\1{\2}", body)
+    body = body.replace(r"\onecolumn", r"\clearpage", 1)
+    body = body.replace(
+        r"\includegraphics[width=\columnwidth]{images/nanogpt/fig_nanogpt_main.pdf}",
+        r"\includegraphics[width=0.55\linewidth]{images/nanogpt/fig_nanogpt_main.pdf}", 1)
+    # Keep the appendix's alignment and centralized-results tables within the measure.
+    body = body.replace(r"\begin{tabular}{@{}lrrrrrl@{}}",
+                        "\\setlength{\\tabcolsep}{3pt}\n" + r"\begin{tabular}{@{}lrrrrrl@{}}", 1)
+    body = body.replace(r"\begin{tabular}{|c|l|c|c|c|c|c|c|}",
+                        "\\setlength{\\tabcolsep}{4pt}\n" + r"\begin{tabular}{|c|l|c|c|c|c|c|c|}", 1)
+    return preamble, _ax.linkify_named_refs(body)[0]
 
 
 # --------------------------------------------------------------------------
@@ -401,8 +463,7 @@ def package_block(spec: dict) -> str:
              "% the first \\includegraphics or the first \\text{...}."]
     for name in spec["provides"]:
         if name == "hyperref":
-            lines.append(r"\usepackage[colorlinks=true, linkcolor=blue, "
-                         r"citecolor=blue, urlcolor=magenta]{hyperref}")
+            lines.append(HYPERREF_PACKAGE)
         else:
             lines.append("\\usepackage{" + name + "}")
     lines.append(r"%%% -------------------------------------------------------------------------")
@@ -505,22 +566,28 @@ def build_document(source: str, mode: str, workshop: str, scratch: Path,
     spec = SOURCES[source]
     text, assets, notes = obtain_source(source, scratch, root)
     preamble, body = split_document(text)
+    if source == "aaai":
+        preamble, body = adapt_aaai(preamble, body)
     preamble = _ax.set_codex_colour(preamble, codex)
     preamble, pstats = convert_preamble(preamble, spec, mode, workshop)
     preamble, who = convert_authors(preamble, mode, source)
     body, bstats = convert_body(body, mode)
 
-    # The label goes on the line before \bibliography, with no blank line
-    # between: a comment does not end a paragraph but a blank line does, and a
-    # \label alone in one is pushed to the next page.
-    marker = ("%%% The page the main text ends on: the 8-page limit is counted\n"
-              "%%% against it, references excluded.\n"
-              f"\\label{{{BODY_END_LABEL}}}\n")
-    hit = re.search(r"(?m)^\s*\\bibliography\s*\{", body)
-    if hit:
-        body = body[:hit.start()] + marker + body[hit.start():]
-    else:
+    # Attach the marker to the final paragraph before blank lines or comments.
+    hit = re.search(r"(?m)^[ \t]*\\bibliography\s*\{", body)
+    if hit is None:
         raise SystemExit(r"no \bibliography in the source: nothing to measure against")
+    main_text = body[:hit.start()].splitlines()
+    end = len(main_text)
+    while end and not code_of(main_text[end - 1]).strip():
+        end -= 1
+    if not end:
+        raise SystemExit("no main text before the bibliography")
+    last_line = main_text[end - 1]
+    content_end = len(code_of(last_line).rstrip())
+    main_text[end - 1] = (last_line[:content_end] + f"\\label{{{BODY_END_LABEL}}}"
+                          + last_line[content_end:])
+    body = "\n".join(main_text) + "\n" + body[hit.start():]
 
     full_preamble = package_block(spec) + preamble.strip("\n")
     full_preamble, moved = reorder_before_hyperref(full_preamble)
@@ -632,7 +699,7 @@ def copy_assets(doc: str, assets: Path, build: Path) -> tuple[list[str], list[st
     return copied, bibs
 
 
-def compile_pdf(build: Path, keep_work: bool, workshop: str, source: str,
+def compile_pdf(build: Path, keep_work: bool, source: str, mode: str,
                 codex: str = "black") -> Path:
     if shutil.which("latexmk") is None:
         raise SystemExit("latexmk not on PATH; rerun with --no-compile")
@@ -654,7 +721,7 @@ def compile_pdf(build: Path, keep_work: bool, workshop: str, source: str,
     bbl = WORKDIR / f"{JOBNAME}.bbl"
     if bbl.exists():
         shutil.copy2(bbl, build / bbl.name)
-    pdf = HERE / preview_name(source, ".pdf", codex)
+    pdf = HERE / preview_name(source, mode, ".pdf", codex)
     shutil.copy2(WORKDIR / f"{JOBNAME}.pdf", pdf)
     report_log(log)
     report_length(WORKDIR / f"{JOBNAME}.aux")
@@ -682,12 +749,15 @@ def report_length(aux: Path) -> None:
     print(f"  main text      : {pages} pages, limit {PAGE_MIN}--{PAGE_MAX}{note}")
 
 
-def preview_name(source: str, suffix: str, codex: str = "black") -> str:
-    return f"{source}_newinml" + ("_codex" if codex == "teal" else "") + suffix
+def preview_name(source: str, mode: str, suffix: str, codex: str = "black") -> str:
+    return (f"{source}_newinml"
+            + ("_final" if mode == "final" else "")
+            + ("_codex" if codex == "teal" else "")
+            + suffix)
 
 
-def pack_zip(build: Path, source: str, codex: str = "black") -> Path:
-    archive = HERE / preview_name(source, ".zip", codex)
+def pack_zip(build: Path, source: str, mode: str, codex: str = "black") -> Path:
+    archive = HERE / preview_name(source, mode, ".zip", codex)
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as zf:
         for path in sorted(build.rglob("*")):
             if path.is_file():
@@ -699,8 +769,8 @@ def pack_zip(build: Path, source: str, codex: str = "black") -> Path:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--source", choices=sorted(SOURCES), default="opt",
-                    help="which article to convert (default: opt)")
+    ap.add_argument("--source", choices=sorted(SOURCES), default="aaai",
+                    help="which article to convert (default: aaai)")
     ap.add_argument("--mode", choices=["anon", "final"], default="anon",
                     help="anon: double-blind submission (default). final: "
                          "camera-ready, author names shown.")
@@ -710,7 +780,7 @@ def main() -> int:
                     help="path to the source article, overriding the one in "
                          "SOURCES; assets are looked for beside it")
     ap.add_argument("-o", "--build", type=Path, default=None,
-                    help="output directory (default: build/<source>)")
+                    help="output directory (default: build/<source>[_final])")
     ap.add_argument("--no-compile", action="store_true")
     ap.add_argument("--no-zip", action="store_true")
     ap.add_argument("--keep-work", action="store_true")
@@ -719,7 +789,8 @@ def main() -> int:
                          "teal for a separate *_codex review copy")
     args = ap.parse_args()
 
-    build = (args.build or DEFAULT_BUILD / args.source).resolve()
+    build_name = args.source + ("_final" if args.mode == "final" else "")
+    build = (args.build or DEFAULT_BUILD / build_name).resolve()
     scratch = HERE / ".source-work"
     if scratch.exists():
         shutil.rmtree(scratch)
@@ -753,11 +824,11 @@ def main() -> int:
         print(f"  reordered      : {len(stats['moved'])} package(s) lifted above hyperref")
 
     if not args.no_compile:
-        pdf = compile_pdf(build, args.keep_work, args.workshop, args.source,
+        pdf = compile_pdf(build, args.keep_work, args.source, args.mode,
                           args.codex)
         print(f"  preview        : {pdf}")
     if not args.no_zip:
-        archive = pack_zip(build, args.source, args.codex)
+        archive = pack_zip(build, args.source, args.mode, args.codex)
         print(f"  zip            : {archive} "
               f"({archive.stat().st_size / 1e6:.1f} MB)")
 
@@ -785,7 +856,7 @@ def main() -> int:
         for line in stats["notes"]:
             print(f"  {line}")
 
-    print(f"\nOutput: {HERE / preview_name(args.source, '.pdf', args.codex)}")
+    print(f"\nOutput: {HERE / preview_name(args.source, args.mode, '.pdf', args.codex)}")
     return 0
 
 

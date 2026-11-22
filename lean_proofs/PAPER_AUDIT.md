@@ -1,16 +1,9 @@
 # Paper–Lean correspondence audit
 
-Reviewed on 2026-10-23 against the current working-tree sources. This is a
-manual semantic audit, accompanied by the library's executable checks.
+This audit maps paper results to Lean declarations and records differences
+in assumptions and proof coverage.
 
 ## Findings
-
-The main convergence rates, norms, momentum formulas, worker factors, and
-initializations agree with the Lean developments. The linear reduction's missing
-condition has been added to the shared paper source, and fresh random sign ties
-are now included in complete stochastic trajectories. The remaining coverage
-differences are described below. No change to the advertised rate exponents was
-identified.
 
 ### 1. Corrected: the linear reduction's condition on zero entries
 
@@ -26,9 +19,9 @@ A counterexample to the paper's general wording is the row gradient
 `(1, epsilon_t)`, where `epsilon_t` is a fresh random sign. The direction is
 not constant. MuonUSign similarly produces `(1, epsilon_t)/sqrt(2)`.
 
-The [shared appendix](../aaai_article/signmuon_appendix.tex) now requires every
+The [shared appendix](../aaai_article/signmuon_appendix.tex) requires every
 argument of `sign` in the chosen placement, evaluated at `G`, to have no zero
-entries. Only the added sentence is colored in the review versions. In
+entries. In
 [Divergence/RandomTies.lean](EF21Muon/Divergence/RandomTies.lean),
 `Divergence.RandomTies.constant_direction` proves the corrected statement for any tie
 sequence and both momentum variants. The explicit witnesses satisfy its
@@ -97,10 +90,7 @@ It proves that gradients on the whole trajectory and all objective increments
 are preserved. The final theorem proves global nonnegativity, smoothness,
 actual algorithmic divergence, and the stated scaling for every `L, eta > 0`.
 
-The existential conclusion of Theorem 4 is therefore supported. The particular
-coordinate modification printed in the paper has not itself been formalized.
-The README's earlier assertion that the paper explicitly described the scalar
-alternative was stale and has been corrected.
+The scalar clipping construction proves the existential claim of Theorem 4.
 
 ### 4. Some paper specializations are still manual compositions
 
@@ -126,10 +116,6 @@ alternative was stale and has been corrected.
   The LongTails execution certificates still use the earlier fixed-sign
   trajectories. Random-tie execution certificates have not been exported;
   the random-tie convergence bounds themselves are proved.
-
-These are gaps in the exported formal correspondence, rather than discrepancies
-found in the displayed algebra. They should be closed before claiming that
-every printed corollary is available as one complete Lean theorem.
 
 ## Results checked
 
@@ -185,33 +171,11 @@ edition. The findings above qualify the coverage in this table.
 
 ## Supporting prose outside this formalization
 
-The numbered results above are the audit's mathematical core. The Mishra and
-S-Muon comparisons, the Gluon extension remark, unit-gain initialization
-calculations, communication accounting, and empirical interpretations are not
-all supplied as Lean theorems. In particular, the Mishra section's pairing
-`-42468/103` is checked, but its conditional sign-error decomposition and its
-bounded-below extension of the linear example are not composed as a Lean
-result. Its cross-reference to the EF21-specific coordinate modification
-should be replaced by a construction for the linear example if retained.
+For the Mishra comparison, Lean checks the pairing `-42468/103` used by
+the paper's linear example. The sign-error calculation and softplus
+extension are proved in the [paper](../aaai_article/signmuon_mishra_comparison.tex).
 
 ## Executable verification
 
-`python scripts/check.py --comparator` completed successfully on this working
-tree (exit code 0):
-
-- Library build passed.
-- The transitive axiom audit passed for 3,816 library declarations, including
-  private declarations. Allowed axioms are `propext`, `Classical.choice`, and
-  `Quot.sound`.
-- Dependency pins were unchanged.
-- All 45 frozen Comparator statements matched, and their exported proofs were
-  accepted by Lean's default kernel.
-
-The generated Comparator reference contains statement placeholders with
-`sorry`. Those placeholders are not proofs accepted for the library: Comparator
-matches the solution statements, checks their dependencies, and replays the
-solution exports. The audit of the actual library rejects `sorryAx`.
-
-These checks establish the validity of the Lean declarations. The semantic
-comparison with the paper, documented above, is separate from the executable
-checks.
+See the [checker instructions](README.md#build-and-verify) and the
+[record of all 45 Comparator checks](comparator/VERIFICATION.json).

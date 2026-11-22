@@ -1,18 +1,15 @@
 # OPT 2026 edition
 
-`make_opt.py` builds the OPT 2026 paper. The **appendix** is derived from the
-AAAI sources automatically; the **body** is a fork, `opt_body.tex`, because
-twelve pages of main text do not become six by rule. Nothing here writes to
-`aaai_article/`, so the AAAI submission and the arXiv build are unaffected.
+`make_opt.py` builds the [OPT body](opt_body.tex) with the shared AAAI appendix.
+Run the camera-ready build from the repository root.
 
 ```sh
-cd opt_article
-python make_opt.py
+python opt_article/make_opt.py --mode final
 ```
 
-That writes `build/`: main.tex, the three class files, `references.bib`,
-`main.bbl`, and the thirteen images the document uses. Beside it go
-`signmuon_opt.pdf`, the compiled preview, and `signmuon_opt.zip`.
+The build writes the [camera-ready PDF](signmuon_opt_final.pdf) and
+`signmuon_opt_final.zip`. The [Codex PDF](signmuon_opt_final_codex.pdf) shows
+the revisions in teal.
 
 ## The venue
 
@@ -152,60 +149,21 @@ or leaving a dangling reference. Each build prints what it cut:
 
 ## Modes
 
-```sh
-python make_opt.py                 # anon  (default) -- what you submit
-python make_opt.py --mode named    # author names shown
-python make_opt.py --mode final    # camera-ready: [final], editor line cleared
-python make_opt.py --claude blue   # the same paper, drafted text coloured
-```
-
-`anon` writes `signmuon_opt.pdf`; the other two add their name to it
-(`signmuon_opt_final.pdf`), so a camera-ready build cannot quietly overwrite the
-anonymous one. In `anon` the class prints "author names withheld", swallows
-`\optauthor` and `\acks`, and the script writes no `/Author` into the PDF
-metadata. Nothing of `opt_authors.tex` reaches an anonymous build but the two
-titles.
+`--mode final` applies the OPT final style and includes the authors in the
+front matter and PDF metadata. `--mode anon` reproduces the review edition.
+`--mode named` shows the authors with the submission style.
 
 ## Drafted text is marked
 
-Codex mathematical corrections use `\cx{...}` and the `codex` environment,
-separately from the older Claude markup. Their review color is teal,
-**#007F73**. From this directory:
+Use `--codex teal` to highlight revisions marked by `\cx{...}` or the
+`codex` environment.
 
 ```sh
-python make_opt.py --codex teal -o build/codex       # signmuon_opt_codex.pdf
-python make_opt.py -o build/publication             # signmuon_opt.pdf, clean
+python opt_article/make_opt.py --mode final --codex teal -o opt_article/build/final_codex --no-zip
 ```
 
-The default is `--codex black`, which preserves normal publication text.
-Add `--claude blue` to the review command to show both authors' markup.
-The appendix inherits the AAAI corrections automatically; mathematical
-changes to the forked main text are also applied in `opt_body.tex`.
-
-`\cl{...}` marks a phrase and the `claude` environment a block. Both are
-declared in `../aaai_article/signmuon_preamble.tex`, which every edition
-shares, so the AAAI, arXiv, OPT and NewInML builds all agree on *which*
-passages are marked and differ only in how they print them.
-
-```sh
-python make_opt.py                 # signmuon_opt.pdf       black: what you submit
-python make_opt.py --claude blue   # signmuon_opt_blue.pdf  blue: the review copy
-```
-
-The preamble picks the colour on `\ifdefined\claudedraft`, and `--claude blue`
-puts `\def\claudedraft{}` in front of it in `build/main.tex`. It never writes
-to the preamble, which is why the two builds cannot drift apart, and the blue
-build takes its own file names, so a review copy cannot overwrite the
-submission. The AAAI edition uses the same switch through its own driver,
-`../aaai_article/v2_SignMuon_AAAI_full_blue.tex`, which is
-`v2_SignMuon_AAAI_full.tex` plus that one `\def`.
-
-To accept the drafted text, delete the markup; there is no third colour.
-Change the colour, not the macros, if you ever need to: a float that sets
-`\color{claudecolor}` directly would not follow a redefinition of `\cl`.
-
-Unmarked prose in `opt_body.tex` is the fork's own, most recently Maria
-Smirnova's pass of 2026-09-03 (`54fac7c`).
+Add `--claude blue` to show earlier edits marked by `\cl{...}` or the
+`claude` environment. Publication builds print both sets of edits in black.
 
 ## The three collisions between the paper and the class
 

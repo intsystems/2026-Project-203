@@ -1,0 +1,15 @@
+\section{Introduction}\label{sec:intro}
+\begin{codex}
+Federated training requires clients to communicate updates each round. SignSGD reduces this cost by sending one bit per coordinate \citep{bernstein2018signsgd,bernstein2019signsgdmajority}. Muon uses the matrix structure of each update by taking the polar factor of its momentum \citep{jordan2024muon}. We study which parts of that update can be compressed while preserving descent.
+
+We apply the sign after the polar factor in SignMuon, before it in MuonUSign, and on both sides in MuonSign. All three can ascend on linear objectives (Theorems~\ref{th:1}--\ref{th:3}). Applying EF21 to the polar factor gives EF21-SignMuon, which can diverge on a smooth bounded-below objective at a constant step size (Theorem~\ref{th:ef_div}). Applying EF21 to the momentum estimate gives EF21-MuonUSign and EF21-MuonSign, with convergence guarantees from the EF21-Muon framework \citep{gruntkowska2025error}. The former compresses the uplink and the latter compresses both links.
+
+\citet{mishra2026signmuon} proposed SignMuon concurrently. We evaluate the sign placements and their EF21 variants on matrix quadratics, centralized and federated CIFAR-10, and nanoGPT. The federated experiment compares IID and label-skewed clients under both transferred and retuned learning rates (Table~\ref{tab:exp_3}).
+\end{codex}
+
+\section{Related Work}\label{sec:relWork}
+\begin{codex}
+SignSGD compresses each coordinate to one bit and supports majority-vote aggregation \citep{bernstein2018signsgd,bernstein2019signsgdmajority}. Error feedback compensates for biased compression by tracking what the compressor discards \citep{seide20141bit,karimireddy2019efsign,richtarik2021ef21}.
+
+Muon uses the linear minimization oracle (LMO) of the spectral unit ball \citep{jordan2024muon,bernstein2024old,pethick2025training}. Gluon extends this construction to general layer norms \citep{riabinin2025gluon}. \citet{mishra2026signmuonv2} give convergence bounds conditional on alignment of the SignMuon vote. Appendix~\ref{app:mishra} compares both versions of their analysis. S-Muon combines spectral and sign directions within an LMO for a different norm \citep{kravatskiy2025kyfannorms}, as discussed in Appendix~\ref{app:smuon}.
+\end{codex}
