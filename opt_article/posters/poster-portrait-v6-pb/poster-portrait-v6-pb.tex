@@ -1,0 +1,58 @@
+\documentclass{article}
+\usepackage[paperwidth=59.4cm,paperheight=84.1cm,margin=0cm]{geometry}
+\input{poster-style-v6-pb}
+\input{poster-content-v6-pb}
+\newcommand{\ColWidth}{27.45}
+\newcommand{\BodyTop}{10.95}
+\newcommand{\BodyHeight}{69.5}
+\newcommand{\HeaderRight}{57.8}
+\begin{document}
+\AddToShipoutPictureFG*{\AtPageUpperLeft{%
+\begin{tikzpicture}[overlay,x=1cm,y=-1cm,text=ink]
+% Header background from v6.
+\fill[plum] (0,0) rectangle (59.4,.8);
+\fill[lightlavender] (0,.8) rectangle (59.4,10.1);
+\fill[plum] (0,82.9) rectangle (59.4,84.1);
+
+\place{1.6}{1.9}{43.0}{\rmfamily\bfseries\sz{78}{84}\color{plum}Sign compression for Muon:}
+% \place{1.6}{5.2}{43.0}{\rmfamily\mdseries\sz{52}{54}\color{plum}\mbox{SignMuon, MuonSign, and the Limits of Error Feedback}}
+\place{1.6}{5.4}{45.5}{\rmfamily\bfseries\sz{50.5}{54}\color{plum}%
+  \mbox{\spaceskip=.18em\relax
+    SignMuon, MuonSign, and the Limits of Error Feedback}}
+
+
+% \place{1.6}{7.4}{42.0}{\sffamily\mdseries\sz{26}{32}\color{ink}Maria Smirnova\qquad Alexey Kravatskiy}
+% \place{1.6}{8.8}{42.0}{\sffamily\mdseries\sz{23}{28}\color{ink}MIRIAI, Moscow, Russia}
+\place{1.6}{8.3}{42.0}{\sffamily\mdseries\sz{26}{32}\color{ink}Maria Smirnova, \, Alexey Kravatskiy \, / \, MIRIAI, Moscow, Russia}
+
+\node[anchor=north east,inner sep=0pt,outer sep=0pt] at (\HeaderRight,1.5)
+  {\includegraphics[width=8.4cm]{assets/neurips-logo.pdf}};
+
+\node[anchor=east,inner sep=0pt,outer sep=0pt] at (\HeaderRight, 6.0)
+  {\sffamily\bfseries\sz{20.5}{25}\color{plum}OPT \(\boldsymbol{\cdot}\) 2026};
+
+\node[anchor=north east,inner sep=0pt,outer sep=0pt] at (\HeaderRight+0.3,6.8)
+  {\href{https://github.com/intsystems/signmuon}
+    {\includegraphics[width=2.8cm]{assets/code-qr.pdf}}};
+
+\node[anchor=south east,inner sep=0pt,outer sep=0pt]
+  at ({\HeaderRight-2.7},8.2)
+  {\sffamily\mdseries\sz{20}{25}\color{ink}
+    \href{mailto:smirnova.m@miriai.org}{smirnova.m@miriai.org}};
+
+\node[anchor=south east,inner sep=0pt,outer sep=0pt]
+  at ({\HeaderRight-2.7},9.3)
+  {\sffamily\mdseries\sz{20}{25}\color{ink}
+    \href{mailto:kravatskii.a@miriai.org}{kravatskii.a@miriai.org}};
+
+\postercolumn{1.6}{\BodyHeight}{\Introduction\blockgap\ProblemMethods\blockgap
+  \EFAlgorithm\blockgap\Theory}
+\postercolumn{30.35}{\BodyHeight}{\blocktitle{Experiments \& results}
+  \CentralExperiment\experimentgap\FederatedExperiment\experimentgap\NanoExperiment
+  \blockgap\Guarantee\blockgap\Conclusions}
+
+\draw[lavender,line width=1pt] (1.6,81.5) -- (57.8,81.5);
+\place{1.6}{81.83}{56.2}{\bodyfont\sz{20}{24.5}\noindent\hbox to \linewidth{\References}}
+
+\end{tikzpicture}}}
+\null\end{document}

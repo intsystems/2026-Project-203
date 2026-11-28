@@ -1,0 +1,74 @@
+% Portrait v6-pb. Minimum editable text/math size: 20 TeX pt = 26.57 CSS px at 96 dpi.
+\usepackage[T1]{fontenc}
+\usepackage{mathpazo,tgpagella,tgheros}
+\usepackage{amsmath,amssymb,graphicx,xcolor,tikz,booktabs,array,colortbl,eso-pic}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Sign compression for Muon: SignMuon, MuonSign, and the Limits of Error Feedback},pdfauthor={Maria Smirnova, Alexey Kravatskiy}}
+\pagestyle{empty}
+\definecolor{plum}{HTML}{593866}
+\definecolor{eggplant}{HTML}{302035}
+\definecolor{lilac}{HTML}{956FA6}
+\definecolor{lavender}{HTML}{B8A5BB}
+\colorlet{lightlavender}{plum!6!white}
+\definecolor{teal}{HTML}{009EAD}
+\colorlet{softteal}{teal!90!white}
+\definecolor{milk}{HTML}{DDD6CC}
+\definecolor{ink}{HTML}{191B18}
+\definecolor{wood}{HTML}{6B351F}
+\colorlet{paleplum}{lavender!28!white}
+\colorlet{paleteal}{teal!18!white}
+\colorlet{muted}{ink}
+\newcommand{\sz}[2]{\fontsize{#1}{#2}\selectfont\spaceskip=0pt\xspaceskip=0pt\relax}
+% One size for body text, bold emphasis, captions, tables and references.
+\newcommand{\BodySize}{21}
+\newcommand{\BodyLeading}{25.5}
+\newcommand{\bodyfont}{\sffamily\mdseries\sz{\BodySize}{\BodyLeading}\color{ink}}
+\newcommand{\smallfont}{\bodyfont}
+\newcommand{\captionfont}{\bodyfont}
+\newcommand{\headingfont}{\sffamily\bfseries\sz{28}{32}\color{white}}
+\newcommand{\place}[4]{\node[anchor=north west,inner sep=0pt,outer sep=0pt,text width=#3cm,align=left] at (#1,#2) {\raggedright #4\par};}
+\newlength{\TitleGap}\setlength{\TitleGap}{.32cm}
+\newcommand{\blocktitle}[1]{%
+  \par\begingroup\setlength{\fboxsep}{0pt}%
+  \colorbox{plum}{\parbox[c][1.22cm][c]{\linewidth}{%
+    \setlength{\parskip}{0pt}\hspace{.43cm}{\headingfont #1}}}%
+  \endgroup\par\nobreak\vspace{\TitleGap}}
+\newcommand{\subhead}[1]{\par\vspace{.30cm}{\sffamily\bfseries\sz{22}{26}\color{plum}#1\par}\nobreak\vspace{.20cm}}
+\newcommand{\firstsubhead}[1]{\par{\sffamily\bfseries\sz{22}{26}\color{plum}#1\par}\nobreak\vspace{.20cm}}
+\newcommand{\captiontext}[1]{\par{\captionfont #1\par}}
+\newcommand{\emphbox}[2][paleteal]{%
+  \par\vspace{.28cm}\begingroup\setlength{\fboxsep}{.38cm}%
+  \colorbox{#1}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\bodyfont #2}}%
+  \endgroup\par}
+\newcommand{\itemline}[1]{\par\noindent\hangindent=.5cm\hangafter=1\makebox[.5cm][l]{\textcolor{softteal}{\textbullet}}#1\par}
+\newcommand{\Ppolar}{\operatorname{polar}}
+\newcommand{\NS}{\operatorname{NS}}
+\newcommand{\Ssign}{\operatorname{Sign}}
+\newcommand{\Qcomp}{\operatorname{Q}}
+\newcommand{\E}{\mathbb E}
+\newsavebox{\columnmeasure}
+\newcommand{\postercolumn}[3]{%
+  \node[anchor=north west,inner sep=0pt,outer sep=0pt,text width=\ColWidth cm] at (#1,\BodyTop) {%
+    \setbox\columnmeasure=\vbox{\hsize=\ColWidth cm\linewidth=\hsize
+    \bodyfont\raggedright
+    \setlength{\parindent}{0pt}\setlength{\parskip}{.12cm}%
+    \setlength{\abovedisplayskip}{.30cm}\setlength{\belowdisplayskip}{.30cm}%
+    \setlength{\abovedisplayshortskip}{\abovedisplayskip}%
+    \setlength{\belowdisplayshortskip}{\belowdisplayskip}%
+    #3\par\kern0pt}%
+    \typeout{POSTER COLUMN #1 NATURAL HEIGHT: \the\dimexpr\ht\columnmeasure+\dp\columnmeasure\relax; LIMIT: #2cm}%
+    \ifdim\dimexpr\ht\columnmeasure+\dp\columnmeasure\relax>#2cm
+      \PackageError{signmuon-poster}{Column #1 exceeds its available height}{Shorten the content or adjust the layout.}%
+    \fi
+    \vbox to #2cm{\unvbox\columnmeasure}};}
+\newcommand{\blockgap}{\par\vspace{.35cm}\vfill}
+\newcommand{\experimentgap}{\par\vspace{.06cm}}
+% Keep mathematical subscripts at or above the text minimum as well.
+\DeclareMathSizes{20}{20}{20}{20}
+\DeclareMathSizes{20.5}{20.5}{20}{20}
+\DeclareMathSizes{21}{21}{20}{20}
+\DeclareMathSizes{22}{22}{20}{20}
+\DeclareMathSizes{23}{23}{20}{20}
+\DeclareMathSizes{24}{24}{20}{20}
+\DeclareMathSizes{26}{26}{20}{20}
+\DeclareMathSizes{28}{28}{20}{20}
