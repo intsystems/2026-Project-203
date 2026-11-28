@@ -1,43 +1,30 @@
-% Comparison with both versions of the concurrent SignMuon analysis.
-\subsection{\cx{Comparison with Mishra et al.}}\label{app:mishra}
+\subsection{\cx{SignMuon and the Alignment Conditions of Mishra et al.}}\label{app:mishra}
 
 \begin{codex}
-For the matrix $\mathbf G$ of \eqref{eq:th1_G}, put
-$\mathbf S=\operatorname{sign}(\operatorname{polar}(\mathbf G))$ and
-$\mathbf D=\mathbf S/4$. By Theorem~\ref{th:1},
-$\langle\mathbf G,\mathbf D\rangle=-c$ with $c=10617/103>0$.
-One worker using exact gradients and polar factors gives this vote at every
-step, as do identical deterministic workers. On the linear objective
-\eqref{eq:lin_obj} and its softplus form,
-the momentum inputs are positive multiples of $\mathbf G$.
-Thus $\langle\mathbf G,\mathbf X_t\rangle$ increases by $c\eta_t$ each step.
-Starting at $\mathbf X_0=0$, the gradient is $\mathbf g_t=a_t\mathbf G$,
-with $a_t=1$ in the linear case and $a_t\ge1/2$ in the softplus case.
+The original SignMuon paper by \citet{mishra2026signmuon} derives a convergence rate for signs of the gradient. In their revised paper, \citet{mishra2026signmuonv2} analyze the signs of the polar factor used by SignMuon. The resulting stationarity bounds depend on the alignment of the final vote with the gradient or the mean momentum. On the convex, smooth, bounded-below counterexample below, the residuals in these bounds stay positive even with exact gradients and polar factors.
 
-\paragraph{Version 1.}
-Theorem~1 of \citet{mishra2026signmuon} gives a vanishing bound for
-gradient signs with exact gradients and $\eta\asymp T^{-1/2}$.
-Extending that bound to polar signs would contradict
-$\|\mathbf g_t\|_1/4\ge\|\mathbf G\|_1/8$ on the smooth,
-bounded-below softplus example.
+\paragraph{A deterministic SignMuon vote.}
+Take the softplus objective from Appendix~\ref{app:proof_th3} with $\mathbf G$ as in \eqref{eq:th1_G}. With exact gradients and polar factors, every momentum input is a positive multiple of $\mathbf G$. A single worker therefore gives the same sign matrix $\mathbf S=\operatorname{sign}(\operatorname{polar}(\mathbf G))$ at every step. Identical deterministic workers give the same majority vote. With the normalization of Mishra et al., the step is $\mathbf X_{t+1}=\mathbf X_t-\eta_t\mathbf D$ with $\mathbf D=\mathbf S/4$. Theorem~\ref{th:1} gives $\langle\mathbf G,\mathbf D\rangle=-c$ with $c=10617/103>0$. Thus $\langle\mathbf G,\mathbf X_t\rangle$ increases by $c\eta_t$ at each step. Starting at $\mathbf X_0=0$, we have $\mathbf g_t=\nabla F(\mathbf X_t)=a_t\mathbf G$ with $a_t\ge 1/2$.
 
-\paragraph{Version 2.}
-In the deterministic case of Theorem~1 of \citet{mishra2026signmuonv2},
-the alignment condition is $2e_t\le\rho V_t+\delta_t$ for $0\le\rho<1$.
-Here $V_t=\|\mathbf g_t\|_1/4$, and $e_t$ is one quarter of the sum of
-$|g_{t,ij}|$ over entries where $S_{ij}\ne\operatorname{sign}(g_{t,ij})$.
-The binary vote gives $2e_t=V_t-\langle\mathbf g_t,\mathbf D\rangle
-=V_t+ca_t$. The required residual therefore satisfies
+\paragraph{Alignment with the gradient.}
+Let $V_t=\|\mathbf g_t\|_1/4$. Let $e_t$ be one quarter of the sum of $|g_{t,ij}|$ over entries where the vote $S_{ij}$ disagrees with the sign of $g_{t,ij}$. Each disagreeing sign reverses the contribution of that entry to the inner product, so
 \[
- \delta_t\ge (1-\rho)V_t+ca_t\ge c/2,
+  2e_t = V_t-\langle\mathbf g_t,\mathbf D\rangle = V_t+ca_t.
 \]
-so its learning-rate-weighted average is bounded away from zero.
+In the first version, Theorem~1 gives a vanishing bound for gradient signs with exact gradients and $\eta\asymp T^{-1/2}$. Theorem~17 treats general sign directions and retains the term $2T^{-1}\sum_{t<T}e_t$, which stays positive here. Indeed, $V_t\ge\|\mathbf G\|_1/8$ for every $t$.
 
-Theorem~13 uses alignment with the mean momentum
-$\bar{\mathbf M}_{t+1}=b_t\mathbf G$. With their EMA coefficient $\beta$
-and zero initial momentum,
-$b_t=(1-\beta)\sum_{s=0}^t\beta^{t-s}a_s\ge(1-\beta^{t+1})/2$.
-For $0<\kappa\le1$, the momentum alignment condition requires
+In the revised paper, Theorem~1 assumes $2e_t\le\rho V_t+\delta_t$ in the deterministic case, with $0\le\rho<1$. For our vote, this requires
+\[
+  \delta_t\ge (1-\rho)V_t+ca_t\ge c/2 .
+\]
+The learning-rate-weighted average of $\delta_t$ is therefore at least $c/2$ for every horizon.
+
+\paragraph{Alignment with the mean momentum.}
+Theorem~13 of the revised paper uses the mean momentum $\bar{\mathbf M}_{t+1}$. With their EMA coefficient $\beta$ and zero initial momentum, we have $\bar{\mathbf M}_{t+1}=b_t\mathbf G$ where
+\[
+  b_t=(1-\beta)\sum_{s=0}^t\beta^{t-s}a_s\ge (1-\beta^{t+1})/2.
+\]
+For $0<\kappa\le1$, the alignment condition requires
 \[
  \begin{aligned}
  \varepsilon_t
@@ -45,8 +32,10 @@ For $0<\kappa\le1$, the momentum alignment condition requires
  &= b_t(\kappa\|\mathbf G\|_*+c).
  \end{aligned}
 \]
-For their tuning $\beta=1-T^{-1/2}$,
-$T^{-1}\sum_{t<T}b_t\ge(1-T^{-1/2})/2$.
-Thus the average of $\varepsilon_t$ stays bounded away from zero on this
-example, violating the $\mathcal O(T^{-1/4})$ premise for the average residual.
+For their choice $\beta=1-T^{-1/2}$, the geometric sum gives $T^{-1}\sum_{t<T}b_t\ge(1-T^{-1/2})/2$. Hence
+\[
+  \frac1T\sum_{t<T}\varepsilon_t
+  \ge \frac{1-T^{-1/2}}2(\kappa\|\mathbf G\|_*+c).
+\]
+The lower bound tends to a positive constant, so the residual cannot satisfy the $\mathcal O(T^{-1/4})$ condition used to obtain the stationarity rate.
 \end{codex}

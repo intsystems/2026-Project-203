@@ -1,0 +1,8 @@
+Fix $\mu\in[0,1)$ and a learning-rate schedule. For finite $T$, assume
+$\eta_1\ge\cdots\ge\eta_T>0$. For $T=\infty$, assume $\eta_1>\eta_2>\cdots>0$
+and $\eta_t\to0$. There is a convex $f:\mathbb R^{8\times8}\to\mathbb R$ with
+$f(0)-\inf f\le4/7$ and a $1$-Lipschitz gradient in the Frobenius norm.
+It satisfies Assumption~\ref{as:2} with $L=8$. On this same $f$, both
+momentum rules for EF21-SignMuon yield $\|\nabla f(X_t)\|_F\ge1$ for all
+$0\le t\le T$ when started at $X_0=0$ with exact gradients and polar factors.
+For a constant learning rate or $\mu=0$, $f$ can be chosen quadratic.

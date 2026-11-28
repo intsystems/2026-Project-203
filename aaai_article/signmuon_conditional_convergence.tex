@@ -124,4 +124,22 @@ Joint smoothness allows each $\nabla_i f$ to depend on all layers. The
 alignment condition concerns the signed polar factor of a single
 momentum estimate per layer. Measuring this condition along network
 training runs remains open.
+
+\subsection{\optedit{Relation to Mishra et al.}}\label{app:signmuon_mishra_relation}
+
+\begin{opteditblock}
+\citet[Appendices~F.4 and~F.5.3]{mishra2026signmuonv2} assume alignment in
+expectation between the final majority vote and the mean worker momentum,
+allowing an additive residual $\varepsilon_t$. In the single-worker,
+single-block EMA setting with an exact polar factor, our pointwise
+condition \eqref{eq:signmuon_margin} implies theirs with
+$\kappa=\delta/\sqrt d$ and $\varepsilon_t=0$ after normalizing the direction
+to $S/\sqrt d$. Both results give the fixed-batch rate
+$\mathcal O(T^{-1/4})$ under the same horizon scaling in this setting.
+Our theorem also covers Nesterov momentum, and the singular-value condition
+above gives a sufficient test for the centralized margin. This test does
+not guarantee alignment of a vote over different worker momenta.
+Appendix~\ref{app:mishra} shows that even exact polar factors can yield a
+vote whose alignment residual stays bounded away from zero on average.
+\end{opteditblock}
 \end{codex}

@@ -38,8 +38,8 @@ What it does, in order:
       top of a page or a float page, which strands them at the end.
   5.  Substitutes the title -- read from the AAAI preamble unless
       opt_authors.tex overrides it -- and, outside anonymous mode, the author
-      block.  There is no back matter in any mode: acknowledgments, author
-      contributions and code availability each name a person or a repository.
+      block.  The final build also includes the arXiv acknowledgments.
+      Author contributions and code availability are not carried over.
   6.  Adds what jmlr.cls's own link layer does not: PDF bookmarks, the \eqref
       rebuild, the algorithmicx destination fix, and whole-name reference links
       ("Theorem 1" is the link, not just the "1").
@@ -93,11 +93,10 @@ ORIGIN_TEXT = HERE / "opt_body.origin.tex"  # and the text it hashes, to diff
 # anywhere, including on OpenReview's side and on a machine without them.
 SUPPORT = ["opt2026.cls", "jmlr.cls", "jmlrutils.sty"]
 
-# The one file holding what the anonymous AAAI sources cannot.  There is no
-# back matter: acknowledgments, author contributions and code availability each
-# name a person or a repository, so none of them belongs in a double-blind
-# submission, and none is built in any mode.
+# Names are read only for the named and final builds.  The acknowledgments
+# come from the arXiv edition and are included only in the final build.
 AUTHORS = HERE / "opt_authors.tex"
+ARXIV_BACKMATTER = SRC / "arxiv" / "arxiv_backmatter.tex"
 
 JOBNAME = "main"
 DEFAULT_BUILD = HERE / "build"
@@ -316,10 +315,8 @@ def link_layer(title: str, pdf_author: str | None) -> str:
 % target.  \tagform@ is amsmath's parenthesizer, kept so that the form of the
 % tag stays whatever amsmath says it is.
 \DeclareRobustCommand{\eqref}[1]{\hyperref[#1]{\textup{\tagform@{\ref*{#1}}}}}
-% Four appendix subsection titles read "Proof of Theorem~\ref{...}", and titles
-% are also PDF bookmarks, where markup is not allowed.  Without this, every one
-% of them would warn and drop a token.
-\pdfstringdefDisableCommands{\def\hyperref[#1]#2{#2}}
+% PDF bookmarks keep the text of links and review edits, without the markup.
+\pdfstringdefDisableCommands{\def\hyperref[#1]#2{#2}\def\optedit#1{#1}}
 \makeatother
 %%% -------------------------------------------------------------------------
 """
@@ -647,10 +644,23 @@ def patch_appendix(text: str) -> tuple[str, list[str]]:
 def splice_extra(text: str) -> str:
     r"""Insert opt_appendix_extra.tex just after the \appendix command.
 
-    It goes first, ahead of the AAAI appendix's own sections, so that
-    readers can find the setup and benchmark tables before the proofs.
+    Move the shared NanoGPT details under the OPT results section, which
+    retains the shared section label so existing cross-references still work.
     """
     extra = flatten(OPT_APPENDIX_EXTRA).rstrip()
+    sections = list(re.finditer(r"^[ \t]*\\section\{[^\n]*", text, re.MULTILINE))
+    nanogpt = [i for i, heading in enumerate(sections)
+               if r"\label{app:nanogpt}" in code_of(heading[0])]
+    marker = "%%% OPT: shared NanoGPT training details and diagnostics"
+    if len(nanogpt) != 1 or nanogpt[0] + 1 == len(sections):
+        raise SystemExit("could not isolate the shared app:nanogpt section")
+    if extra.splitlines().count(marker) != 1:
+        raise SystemExit(f"expected one NanoGPT insertion marker in {OPT_APPENDIX_EXTRA}")
+    heading, following = sections[nanogpt[0]:nanogpt[0] + 2]
+    details = text[heading.end():following.start()].strip()
+    extra = extra.replace(marker, f"{marker}\n\n{details}", 1)
+    text = text[:heading.start()] + text[following.start():]
+
     for lineno, line in enumerate(text.splitlines()):
         if re.fullmatch(r"\s*\\appendix\s*", code_of(line)):
             lines = text.splitlines()
@@ -734,13 +744,26 @@ def set_claude_colour(preamble: str, colour: str) -> str:
             + preamble)
 
 
+def final_acknowledgments() -> str:
+    """Typeset only the acknowledgments from the arXiv back matter."""
+    source = ARXIV_BACKMATTER.read_text(encoding="utf-8")
+    match = re.search(
+        r"^\\section\*\{Acknowledgments\}[ \t]*\n(.*?)(?=^\\section\*\{|\Z)",
+        source, flags=re.MULTILINE | re.DOTALL,
+    )
+    if not match or not match[1].strip():
+        raise SystemExit(f"missing acknowledgments in {ARXIV_BACKMATTER}")
+    return r"\acks{" + match[1].strip() + "}"
+
+
 def build_document(mode: str, claude: str = "black",
                    codex: str = "black") -> tuple[str, str, dict]:
     aaai_preamble = (SRC / PREAMBLE).read_text(encoding="utf-8")
     head, _title_cmd, _tail = split_preamble(aaai_preamble)
     preamble, dropped, passed = transform_preamble(head)
     preamble = set_claude_colour(preamble, claude)
-    preamble = _ax.set_codex_colour(preamble, codex)
+    if codex == "teal":
+        preamble = "\\def\\optreviewdraft{}\n" + preamble
     titles, title = front_matter(aaai_preamble, mode)
 
     pdf_author = None
@@ -758,6 +781,7 @@ def build_document(mode: str, claude: str = "black",
         BANNER.format(title=title, mode=mode,
                       sources=", ".join([PREAMBLE, APPENDIX])),
         CLASS_HEADER.format(options=options),
+        r"\usepackage{thmtools}",  # single-source theorem restatements
         preamble,
         SINGLE_COLUMN_FIX,
         link_layer(title, pdf_author),
@@ -769,17 +793,13 @@ def build_document(mode: str, claude: str = "black",
         "abstract)",
         body.lstrip("\ufeff").rstrip(),
         f"%%% <<< end {OPT_BODY.name}",
+        *(["", final_acknowledgments()] if mode == "final" else []),
         "%%% The page the main text ends on, which is the number OPT's limit is",
         "%%% counted against; make_opt.py reads it back out of main.aux.  No",
         "%%% blank line above: a comment does not end a paragraph but a blank",
         "%%% line does, and a \\label in a paragraph of its own is pushed to the",
         "%%% next page whenever the Conclusion ends at the foot of one.",
         f"\\label{{{BODY_END_LABEL}}}",
-        "",
-        "%%% No back matter.  Acknowledgments, author contributions and code",
-        "%%% availability all name people or a repository, and OPT reviews",
-        "%%% double-blind; none of the three is carried into any build, so",
-        "%%% there is no mode in which one can be left in by accident.",
         "",
         "%%% The single reference list, between the body and the appendix,",
         "%%% where OPT's sample.tex puts it.  jmlr.cls selects plainnat and",
@@ -937,8 +957,8 @@ def compile_pdf(build: Path, keep_work: bool, mode: str,
 def report_length(aux: Path, mode: str) -> None:
     """How long the main text runs, against what OPT allows.
 
-    References and appendix do not count, so the figure that matters is the
-    page the reference list starts on.
+    Count through the acknowledgments when present, but not the references
+    or appendix.
     """
     limit = PAGE_LIMIT[mode]
     if not aux.exists():
@@ -1009,7 +1029,7 @@ def main() -> int:
     ap.add_argument("--keep-work", action="store_true",
                     help="keep the scratch compile directory for debugging")
     ap.add_argument("--codex", choices=["black", "teal"], default="black",
-                    help="Codex corrections: black for publication (default), "
+                    help="New OPT revisions: black for publication (default), "
                          "teal for a separate *_codex review copy")
     args = ap.parse_args()
 

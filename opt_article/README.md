@@ -22,7 +22,7 @@ the revisions in teal.
 | Deadline | 4 September 2026 (AoE); notification 29 September; camera-ready 27 November |
 
 **The main text is 6 pages**, down from 12. Every build reports it, read out of
-`main.aux` at the label the script emits at the end of the Conclusion:
+`main.aux` at the label the script emits after the Conclusion and any acknowledgments:
 
 ```
   main text      : 6 pages, limit 5   <-- 1 over
@@ -43,7 +43,7 @@ The limit the build compares against is 5 for `anon` and `named` and 6 for
 | Anonymous Submission / Anonymous Institution | the class's own "author names withheld" |
 | `figure*`, `table*` | `figure`, `table`; 24 of them |
 | `\columnwidth` = 3.35in, one column of two | `\aaaicolumnwidth`, the same 3.35in, not the 6.02in single-column measure |
-| acknowledgments, contributions, code availability | none, in any mode |
+| acknowledgments, contributions, code availability | arXiv acknowledgments only, in final mode |
 | 12-page body, 3 figures and 3 tables | `opt_body.tex`, 6 pages, 3 figures and the joint federated table |
 
 Theorem numbering is unchanged: Theorems 1–5, Lemmas 1–5, Corollaries 1–2 and
@@ -60,6 +60,8 @@ to "Theorem 4" means the same thing in all three.
   appendix had no home for: the full related work, the Sign A iteration, the federated
   setting, and the centralized CIFAR-10 and nanoGPT tables. Spliced in
   immediately after `\appendix`, ahead of the shared AAAI appendix sections.
+  The build moves the shared NanoGPT training details and diagnostics into
+  Appendix E alongside the validation table, retaining the `app:nanogpt` label.
   Appendices use letters, with numbered subsections within each topic.
 - **`opt_authors.tex`**, holding `\optauthor`, the running head, the PDF author
   string and the repository URL. `\opttitle` and `\optshorttitle` are read in
@@ -71,10 +73,11 @@ to "Theorem 4" means the same thing in all three.
 - **`style/`**, the OPT style file as shipped. Replace wholesale if OPT
   reissues it.
 
-There is deliberately **no back matter**. Acknowledgments, author contributions
-and code availability each name a person or a repository, so none of them
-belongs in a double-blind submission; none is built in any mode, which is a
-stronger guarantee than switching them off for `anon` alone.
+The final build inserts the acknowledgments from
+`aaai_article/arxiv/arxiv_backmatter.tex` before the references and counts
+them toward the six-page limit. The author contributions and code availability
+sections are not included. The anonymous build has neither the acknowledgments
+nor the equal-contribution footnote.
 
 ## What the cut moved
 
@@ -151,19 +154,24 @@ or leaving a dangling reference. Each build prints what it cut:
 
 `--mode final` applies the OPT final style and includes the authors in the
 front matter and PDF metadata. `--mode anon` reproduces the review edition.
-`--mode named` shows the authors with the submission style.
+`--mode named` shows the authors with the submission style. Both named
+builds mark the authors' equal contribution with a shared footnote.
 
-## Drafted text is marked
+## Review new edits
 
-Use `--codex teal` to highlight revisions marked by `\cx{...}` or the
-`codex` environment.
+Mark new OPT edits with `\optedit{...}` for inline text or the
+`opteditblock` environment for paragraphs. The `--codex teal` review copy
+highlights those edits. Earlier `\cx{...}` and `codex` markup prints as
+ordinary text in both OPT copies.
 
 ```sh
 python opt_article/make_opt.py --mode final --codex teal -o opt_article/build/final_codex --no-zip
 ```
 
-Add `--claude blue` to show earlier edits marked by `\cl{...}` or the
-`claude` environment. Publication builds print both sets of edits in black.
+Once a round is accepted, remove its `\optedit` and `opteditblock` markup
+while keeping the text. The default publication build prints every edit in
+black. Add `--claude blue` only when reviewing earlier edits marked by
+`\cl{...}` or the `claude` environment.
 
 ## The three collisions between the paper and the class
 

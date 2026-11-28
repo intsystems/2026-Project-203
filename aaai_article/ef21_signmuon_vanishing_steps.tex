@@ -1,37 +1,24 @@
-% The schedules below share one convex construction.
-\newtheorem{efsmquadratic}{Theorem}[subsection]
-
 \subsection{\cx{A convex counterexample for EF21-SignMuon}}
 \label{add:ef_vanishing}
 
 \begin{codex}
 \begin{samepage}
-\begin{efsmquadratic}[Failure to reach stationarity]
-\label{add:thm:ef_uniform}
-For every fixed $\mu\in[0,1)$ and each schedule below, there is a convex
-$f:\mathbb R^{8\times8}\to\mathbb R$
-satisfying Assumptions~\ref{as:1} and~\ref{as:2} with $L=8$
-(and $1$-smooth in Frobenius norm).
-Run EF21-SignMuon from $X_0=0$ with exact gradients and polar factors.
-The same $f$ gives the following bound for EMA and Nesterov with
-momentum coefficient $\mu$.
-\[
- \inf_{0\le t\le T}\|\nabla f(X_t)\|_F\ge1.
-\]
-\begin{enumerate}
-\item \textbf{Finite schedules.} Take $T\ge1$ and
-$\eta_1\ge\cdots\ge\eta_T>0$. This includes constant steps and cosine decay
-$\eta_t=\bar\eta[1+\cos(\pi(t-1)/T)]/2$ with $\bar\eta>0$.
-\item \textbf{Vanishing schedules.} Take $T=\infty$ and
-$\eta_1>\eta_2>\cdots>0$ with $\eta_t\to0$.
-\end{enumerate}
-For constant steps or $\mu=0$, $f$ can be chosen quadratic.
+\ifdefined\efsmStationarityTheorem
+\efsmStationarityTheorem*
+\else
+\newtheorem{efsmquadratic}{Theorem}[subsection]
+\begin{efsmquadratic}[Gradient norms bounded away from zero]
+\ifdefined\phantomsection\phantomsection\fi\label{add:thm:ef_uniform}
+\input{ef21_signmuon_stationarity_statement}
 \end{efsmquadratic}
+\fi
 \end{samepage}
-\pagebreak[1]
 
 \begin{paperproof}
-\emph{Matrices.}
+We construct an objective whose gradient retains a component of magnitude at least one along a matrix $A$ with $\|A\|_F=1$. Every update is orthogonal to $A$. Its exact polar factors alternate between $A+B$ and $A-B$, but the EF21 estimates alternate along a sign matrix $S$ orthogonal to $A$. We first construct matrices that give this compression behavior, then choose the objective to realize the alternating trajectory for the prescribed learning rates.
+
+\emph{Constructing the polar factors.}
+We split an orthogonal matrix $Q$ into a rank-one part $A$ and its complement $B$. The split makes $A$ orthogonal to $S=\operatorname{sign}(Q)$ and lets the entries of $B$ determine the signs used in the EF21 corrections.
 Let $I_8$ be the identity and take
 \[
 \setlength{\arraycolsep}{2pt}
@@ -110,7 +97,7 @@ Since $A^\top B=0$ and $A^\top A+B^\top B=I_8$, the left factor is
 orthogonal. The right factor has eigenvalues $a$ and $|d|$, both positive.
 Hence $\operatorname{polar}(aA+dB)=A+\operatorname{sign}(d)B$.
 
-\emph{Objective.}
+\emph{Constructing the objective.} Its $A$ component keeps the gradient away from zero along the trajectory. Its $B$ component controls the alternating sign.
 Let $g:\mathbb R\to\mathbb R$ be nondecreasing and $1$-Lipschitz, with
 $g(0)=0$, and define $H(z)=\int_0^z g(u)\,du$. Since $H'=g$ is
 nondecreasing and $H'(0)=0$, $H$ is convex with $H(z)\ge H(0)=0$.
@@ -122,6 +109,11 @@ $a_b=\sqrt{1+1/[7(1+b^2)]}$. Define
 \end{equation}
 Both terms in \eqref{add:eq:quadratic} are nonnegative convex functions
 of affine arguments, so $f_b$ is convex and $f_b(X)\ge0$.
+Since $g(0)=0$ and $g$ is $1$-Lipschitz, $H(z)\le z^2/2$. Hence
+\[
+ f_b(0)-\inf f_b \le f_b(0)
+ \le \frac{a_b^2}{2}+\frac{b^2}{14(1+b^2)}=\frac47 .
+\]
 Differentiating \eqref{add:eq:quadratic} gives
 \begin{equation}\label{add:eq:gradient}
  \nabla f_b(X)=(a_b+\langle A,X\rangle)A+\frac{g(z_X)}{7(1+b^2)}B .
@@ -154,11 +146,12 @@ Since $|w|\le |v|$,
  \|\Delta G\|_*\le |u|+7|w|\le8\|\Delta X\|_{2\to2}.
 \]
 
-\emph{Prescribed trajectory.}
+\emph{A trajectory orthogonal to $A$.}
 Set $h=\sum_{i,j}|Q_{ij}|/64$ and $\kappa=64h^2$.
 Since $Q=A+B$ and $\langle A,S\rangle=0$, we have $\langle B,S\rangle=64h$.
-Choose positive $r_t$ satisfying
-$\eta_t=r_t+r_{t+1}$, and take $b=-\kappa r_1$. Define
+For now, suppose positive $r_t$ satisfy $\eta_t=r_t+r_{t+1}$.
+We construct them for each schedule below.
+Take $b=-\kappa r_1$. Define
 $s_t=(-1)^{t-1}$ and the candidate iterates
 \begin{equation}\label{add:eq:trajectory}
  Y_0=0,\qquad Y_t=Y_{t-1}-s_t\eta_t hS .
@@ -173,7 +166,7 @@ and $h\langle B,S\rangle=\kappa$ give
        =s_t\kappa(r_t-\eta_t)=s_{t+1}\kappa r_{t+1}.
 \]
 
-\emph{Momentum and compression.}
+\emph{Realizing the trajectory.} It suffices for the momentum to preserve the alternating sign of the $B$ component. The condition $q_t>0$ below ensures this for both momentum rules.
 Put $v_t=s_t g(s_t\kappa r_t)/\kappa$ and $\beta=\kappa/[7(1+b^2)]$.
 At $Y_{t-1}$, \eqref{add:eq:gradient} gives
 $G_t=\nabla f_b(Y_{t-1})=a_b A+s_t\beta v_t B$.
@@ -208,7 +201,11 @@ Since $\|A\|_F=1$ and $\langle A,B\rangle=0$, \eqref{add:eq:gradient} gives
  \|\nabla f_b(X_t)\|_F\ge\langle A,\nabla f_b(X_t)\rangle=a_b\ge1 .
 \]
 
+It remains to choose $r_t$ and $g$ so that $q_t>0$ for the prescribed schedule.
+
 \emph{Finite schedules.}
+This case includes constant steps chosen for the horizon $T$ and cosine decay
+$\eta_t=\bar\eta[1+\cos(\pi(t-1)/T)]/2$ with $\bar\eta>0$.
 Set $r_{T+1}=\eta_T/2$ and $r_t=\eta_t-r_{t+1}$ for $t=T,\ldots,1$.
 Then $r_T=\eta_T/2$, and $0<r_{t+1}<\eta_{t+1}\le\eta_t$ implies
 $0<r_t<\eta_t$. Put $R=\kappa\min_{1\le t\le T}r_t$ and use

@@ -132,12 +132,15 @@
 \newcommand{\cl}[1]{\textcolor{claudecolor}{#1}}
 \newenvironment{claude}{\color{claudecolor}}{}
 
-% Codex mathematical corrections: teal (#007F73) in review builds only.
-% Define \codexdraft before this preamble, or pass --codex teal to a builder.
-% The default commands preserve the surrounding publication typography.
+% Earlier Codex corrections. OPT treats these as accepted text.
+% Other editions can still show them by defining \codexdraft.
 \definecolor{codexcolor}{RGB}{0,127,115}
 \newcommand{\cx}[1]{\ifdefined\codexdraft\textcolor{codexcolor}{#1}\else#1\fi}
 \newenvironment{codex}{\ifdefined\codexdraft\color{codexcolor}\fi}{}
+
+% New OPT revisions. Only the OPT review build enables their colour.
+\newcommand{\optedit}[1]{\ifdefined\optreviewdraft\textcolor{codexcolor}{#1}\else#1\fi}
+\newenvironment{opteditblock}{\ifdefined\optreviewdraft\color{codexcolor}\fi}{}
 
 %
 % Keep the \pdfinfo as shown here. There's no need

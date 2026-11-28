@@ -5,11 +5,12 @@
 \setlength{\tabcolsep}{3pt}
 \renewcommand{\arraystretch}{1.05}
 \begin{codex}
+\providecommand{\fedpartitionheading}{Heterogeneous (label skew)}
 \begin{tabular}{@{}lccc@{}}
 \toprule
-& \textbf{Homogeneous} & \multicolumn{2}{c}{\textbf{Heterogeneous}} \\
+& \textbf{Homogeneous} & \multicolumn{2}{c}{\textbf{\fedpartitionheading}} \\
 \cmidrule(lr){2-2}\cmidrule(l){3-4}
-\textbf{Optimizer} & \textbf{IID} & \textbf{IID rate} & \textbf{Retuned} \\
+\textbf{Optimizer} & \textbf{IID} & \textbf{IID rate} & \textbf{Retuned rate} \\
 \midrule
 Muon           & $85.98\pm0.26$ & $46.02\pm8.55$ & $46.02\pm8.55$ \\
 SignMuon       & $85.72\pm0.24$ & $35.92\pm8.49$ & $42.96\pm5.94$ \\
@@ -24,5 +25,5 @@ Adam           & $77.12\pm1.04$ & $71.17\pm7.16$ & $75.16\pm1.07$ \\
 \bottomrule
 \end{tabular}
 \end{codex}
-\caption{\cx{Federated CNN2/CIFAR-10 with $11$ clients and $2000$ rounds. The heterogeneous split uses Dirichlet label skew ($\alpha=0.1$), with IID or retuned learning rates. Test accuracy (\%) is mean $\pm$ sample standard deviation across five seeds, averaging each seed's last five evaluations.}}
+\caption{Test accuracy (\%) for CNN2 on CIFAR-10 with $11$ clients and $2000$ rounds. On the Dirichlet partition ($\alpha=0.1$), we reuse rates selected on the IID partition or retune them. We average the last five evaluations of each run and report the mean and sample standard deviation across five runs.}
 \label{tab:exp_3}

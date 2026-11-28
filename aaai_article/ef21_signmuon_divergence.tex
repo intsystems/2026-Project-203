@@ -1,30 +1,38 @@
 % Theorem 4 and its proof.
 \providecommand{\smat}[4]{\bigl(\begin{smallmatrix}#1&#2\\#3&#4\end{smallmatrix}\bigr)}
 
-\subsection{\cx{Proof of Theorem~\ref{th:ef_div}: EF21-SignMuon}}\label{app:proof_th4}
+\subsection{\optedit{EF21-SignMuon with a Constant Step Size}}\label{app:proof_th4}
 
+\ifdefined\efsmConstantTheorem
+\efsmConstantTheorem*
+\else
 % The restatement uses the main-text theorem number.
 \setcounter{theorem}{3}
 \begin{theorem}[Divergence of EF21-SignMuon]
-For every $L>0$, step size $\eta>0$, momentum coefficient $\mu\in[0,1)$, and
-either momentum variant, there is an $L$-smooth (Assumption~\ref{as:2}),
-bounded-below (Assumption~\ref{as:1}) function
-$f:\mathbb{R}^{2\times2}\!\to\mathbb{R}$ on which EF21-SignMuon started at
-$\mathbf{X}_0=\mathbf{0}$ diverges. For an explicit constant $c=c(f)>0$,
+Fix $L>0$, a constant learning rate $\eta>0$, a momentum coefficient
+$\mu\in[0,1)$, and either momentum rule. There is a bounded-below
+$f:\mathbb R^{2\times2}\to\mathbb R$ satisfying Assumption~\ref{as:2} with
+constant $L$ such that EF21-SignMuon from $\mathbf X_0=\mathbf0$ satisfies the
+following identity, with an explicit $c=c(f)>0$.
 \begin{equation}\label{eq:exact_rate_app}
 f(\mathbf{X}_{t+2})-f(\mathbf{X}_t)=c\,L\eta^2>0\qquad(t\ge3),
 \end{equation}
-so $f(\mathbf{X}_t)\to+\infty$. In particular, no step-size rule
-$\eta=\eta(L,\mu)$ using only the smoothness and momentum constants can make
-the method convergent.
+Thus $f(\mathbf X_t)\to+\infty$, and no constant learning rate chosen
+solely from $L$ and $\mu$ guarantees convergence.
 \end{theorem}
+\fi
 
 \begin{codex}
-For the targets in \eqref{eq:target_seq}, the update \eqref{eq:efsm_est}
-produces a period-two estimator whose mean $(2,2)$-entry is positive.
-The resulting displacement decreases $(\mathbf X_t)_{22}$ by $7/20$ per
-period at step size $1$. The objective constructed below realizes these
-targets for EMA and Nesterov momentum and increases along this displacement.
+The first two polar factors in \eqref{eq:target_seq} change the
+cycle reached by the EF21 estimate. Starting from zero with only the alternating
+factors $\bar{\mathbf D}^{\pm}$ gives a mean $(2,2)$ entry of $-7/50$
+(Lemma~\ref{lem:efsm_twocycles}). Starting with $\mathbf S_1,\mathbf S_2$
+gives a mean of $7/40$ instead (Lemma~\ref{lem:efsm_cycle}). At unit
+learning rate, subtracting the estimate therefore decreases
+$(\mathbf X_t)_{22}$ by $7/20$ every two steps. For each momentum rule, we construct a
+smooth, bounded-below objective that produces these factors.
+Once the cycle begins, its term $-\gamma X_{22}$ grows while the other terms
+return to their previous values every two steps.
 
 \paragraph{Part 1. Rescaling.}
 \begin{lemma}[Scale reduction]\label{lem:efsm_reduction}
@@ -46,7 +54,7 @@ $\mathbf X_t=\eta\tilde{\mathbf X}_t$ by the parameter update.
 \end{paperproof}
 
 \paragraph{Part 2. Estimator dynamics.}
-At step size $1$, prescribe the polar targets
+At unit learning rate, use the following polar factors.
 \begin{equation}\label{eq:target_seq}
 \mathbf D_1=\mathbf S_1,\quad \mathbf D_2=\mathbf S_2,\quad
 \mathbf D_t=\bar{\mathbf D}^{(-1)^t}\quad(t\ge3),
@@ -64,10 +72,11 @@ The rank-one matrix $\mathbf S_2$ is its own polar factor under the
 compact SVD convention of Section~\ref{sec:proState}, since its sole
 nonzero singular value is $1$.
 
-\begin{lemma}[Alternating targets from zero]\label{lem:efsm_twocycles}
+\begin{lemma}[Alternating polar factors from zero]\ifdefined\phantomsection\leavevmode\phantomsection\fi\label{lem:efsm_twocycles}
 Let $\bar{\mathbf D}^{\pm}=\smat{a}{\pm b}{\pm b}{-a}$ with $a^2+b^2=1$
-and $0<a<b$. For targets $\mathbf D_t=\bar{\mathbf D}^{(-1)^t}$ starting
-at $t=1$ and estimator initialized at zero, \eqref{eq:efsm_est} produces
+and $0<a<b$. Starting from zero and using the polar factors
+$\mathbf D_t=\bar{\mathbf D}^{(-1)^t}$ from $t=1$, the estimator
+\eqref{eq:efsm_est} produces
 \[
 \mathbf d_t^{\mathrm{est}}=
 \begin{cases}
@@ -84,12 +93,12 @@ $\smat{a-m}{b+m}{b+m}{m-a}$, so its signs are $\smat{-}{+}{+}{+}$ and
 its mean absolute value is $b$. The third residual has the first sign
 pattern and mean absolute value $b$, giving
 $\mathbf d_3^{\mathrm{est}}=\mathbf d_1^{\mathrm{est}}$. Periodicity
-follows from the two-step target sequence. The diagonal mean is
+follows because the polar factors repeat every two steps. The diagonal mean is
 $\tfrac12(-m+(b-a)/2)=-a/2$.
 \end{paperproof}
 
-\begin{lemma}[Period-two estimator cycle]\label{lem:efsm_cycle}
-For the targets \eqref{eq:target_seq}, the recursion \eqref{eq:efsm_est}
+\begin{lemma}[Period-two estimator cycle]\ifdefined\phantomsection\leavevmode\phantomsection\fi\label{lem:efsm_cycle}
+For the polar factors in \eqref{eq:target_seq}, the recursion \eqref{eq:efsm_est}
 from $\mathbf d_0^{\mathrm{est}}=\mathbf0$ satisfies
 $\mathbf d_t^{\mathrm{est}}=\mathbf d_B$ at odd $t\ge3$ and
 $\mathbf d_t^{\mathrm{est}}=\mathbf d_A$ at even $t\ge4$, where
@@ -124,7 +133,7 @@ The diagonal mean follows from \eqref{eq:dcycle}.
 \end{paperproof}
 
 Let $\tilde{\mathbf X}_t$ denote the iterates obtained from these
-prescribed targets at step size $1$. Lemma~\ref{lem:efsm_cycle} gives
+polar factors at step size $1$. Lemma~\ref{lem:efsm_cycle} gives
 \begin{equation}\label{eq:efsm_period_shift}
 \tilde{\mathbf X}_{t+2}-\tilde{\mathbf X}_t
 =-(\mathbf d_A+\mathbf d_B)=\tfrac7{20}\smat{-1}{3}{-1}{-1}
@@ -198,7 +207,7 @@ smoothness constant in the norms of Assumption~\ref{as:2}.
 
 \begin{lemma}[Realization]\label{lem:efsm_realize}
 For every $\mu\in[0,1)$ and either momentum variant, EF21-SignMuon on
-$\tilde f$ from $\mathbf0$ at step size $1$ generates the targets
+$\tilde f$ from $\mathbf0$ at step size $1$ generates the polar factors in
 \eqref{eq:target_seq}.
 \end{lemma}
 \begin{paperproof}
@@ -226,7 +235,7 @@ $\operatorname{polar}(\bar{\mathbf M}^{\pm})=\bar{\mathbf D}^{\pm}$.
 $\mathbf M_2=\mathbf S_2$, and $\mathbf M_t=\bar{\mathbf M}^{(-1)^t}$
 for $t\ge3$. Equation \eqref{eq:Amu} gives
 $(1-\mu)\mathbf G^\pm=\bar{\mathbf M}^\pm-\mu\bar{\mathbf M}^\mp$.
-The polar factors of these buffers are the prescribed targets.
+The polar factors of these buffers are the prescribed polar factors.
 
 \emph{Nesterov momentum.}
 The case $\mu=0$ reduces to EMA. For $0<\mu<1$, set
@@ -304,8 +313,7 @@ $-\gamma W_{22}$ at both endpoints, so
 =\gamma\,\tfrac7{20}=\tfrac{49}{240}.
 \]
 Lemma~\ref{lem:efsm_reduction} scales this increment by
-$L\eta^2/\tilde L$, yielding \eqref{eq:exact_rate_app} with
-$c=49/(240\tilde L)$. Both parity subsequences of the objective diverge
+$L\eta^2/\tilde L$, giving the claimed increment with $c=49/(240\tilde L)$. Both parity subsequences of the objective diverge
 to $+\infty$.
 \end{paperproof}
 
@@ -328,10 +336,5 @@ Thus any objective interpolating these gradients at the prescribed iterates
 violates the gradient monotonicity condition for convexity.
 Appendix~\ref{add:ef_vanishing} gives a convex construction with persistent
 nonstationarity.
-\end{remark}
-
-\begin{remark}[Lean formalization]\label{rem:efsm_scope}
-Theorem~\ref{th:ef_div} and the realization in
-Lemma~\ref{lem:efsm_realize} are formalized in Lean.
 \end{remark}
 \end{codex}

@@ -3,11 +3,11 @@
 \subsection{Fixed momentum and learning-rate schedules}
 \label{app:fixed_radius}
 
-We now bound the gradient norm for deterministic learning rates, including
-the constant and cosine schedules used in experiments. The argument has
-two steps: bound the tracking error, then sum the resulting descent
-inequality. Throughout this section the polar directions are exact and
-momentum is fixed within a run.
+For deterministic learning rates, we bound the error between the
+server's momentum estimate and the gradient at its model. Summing the
+resulting descent inequality gives a bound for the gradient norms, including
+for constant and cosine schedules. We use exact polar factors and keep the
+momentum coefficient fixed during each run.
 Use $0<\beta\le1$, $\mu=1-\beta$, and $\theta=0$ for EMA or
 $\theta=\beta$ for Nesterov, with the Frobenius noise bounds $\sigma_i$
 defined above. A round queries
@@ -42,7 +42,8 @@ the updates above, for either momentum rule and either downlink, satisfy
  \le\Delta+\sum_i\left(2\rho_i\mathcal B_{i,T}
                          +\frac{L_iQ_i}{2}\right),
 \end{equation}
-where the tracking budget separates into initialization, movement, and noise:
+where the three terms in the error bound account for initialization,
+changes in the iterates, and stochastic noise.
 \[
  \mathcal B_{i,T}=\bar\eta_i I_{i,\beta}
                    +S_i(\bar\eta_i D_{i,\beta}+R_{i,\beta}).
@@ -168,9 +169,8 @@ $R_\beta=2\sum_i\rho_iR_{i,\beta}$, one has
 For constant $\eta_t=\bar\eta$ and cosine
 $\eta_t=\bar\eta[1+\cos(\pi t/T)]/2$, this gives:
 \begin{itemize}
-\item[\emph{(i)}] With fixed momentum and fixed peak, an
-$\mathcal O(T^{-1})$ transient plus the explicit upper-bound residual
-$\bar\eta D_\beta+R_\beta$.
+\item[\emph{(i)}] With fixed momentum and peak learning rate, the
+bound is $\mathcal O(T^{-1})+\bar\eta D_\beta+R_\beta$.
 \item[\emph{(ii)}] With fixed momentum and peak $\bar\eta\asymp T^{-1/2}$,
 $\mathcal G_T\le\mathcal O(T^{-1/2})+R_\beta$.
 \item[\emph{(iii)}] With $\beta\asymp T^{-1/2}$ and $\bar\eta\asymp T^{-3/4}$,
@@ -197,14 +197,14 @@ These estimates give the stated rates. The noise bound follows from
 Lemma~\ref{lem:radius_tracking}.
 \end{paperproof}
 
-Smaller $\beta$ reduces this noise budget but increases the drift bound
-$\bar\eta D_\beta=\mathcal O(\bar\eta/\beta)$.
-The averaged noise retains $1/\sqrt N$; the local compression term remains.
-For $q_{Pi}=\sqrt{1-\alpha_P}$ and small $\alpha_P$,
-$\kappa_{Pi}\sim2/\alpha_P$;
-thus poor downlink contraction increases $D_\beta$ and the gap bound
-$P_i=\kappa_{Pi}B_i\bar\eta_i$. The exact downlink sets these terms
-to zero. The guarantee controls the learning-rate-weighted first moment
-$\mathcal G_T$ under the layerwise smoothness of Assumption~\ref{as:2}
-and fixed momentum.
+Decreasing $\beta$ reduces the noise term but increases the bound
+$\bar\eta D_\beta=\mathcal O(\bar\eta/\beta)$ due to changes in the iterates.
+Averaging across clients reduces the first noise term by $1/\sqrt N$.
+The term due to client compression remains. For $q_{Pi}=\sqrt{1-\alpha_P}$
+and small $\alpha_P$, $\kappa_{Pi}\sim2/\alpha_P$. Less accurate compression
+of server messages therefore increases $D_\beta$ and the bound
+$P_i=\kappa_{Pi}B_i\bar\eta_i$ on the difference between models. With
+full-precision server messages, the terms involving $\kappa_{Pi}$ vanish.
+The bound on $\mathcal G_T$ uses the gradient norm to the first power,
+weighted by the learning rates.
 \end{codex}

@@ -30,8 +30,8 @@ smoothness, EF21-MuonUSign and EF21-MuonSign satisfy
  \frac1T\sum_{t<T}\sum_i\mathbb E\|\nabla_i f(X_t)\|_*^2
  =\mathcal O(T^{-1/2})
 \]
-with $\beta=T^{-1/2}$ and sharp steps
-$\eta_{t,i}=\gamma\|g_{t,i}\|_*$, $\gamma=c\beta$.
+with $\beta=T^{-1/2}$ and learning rates proportional to
+$\|g_{t,i}\|_*$, namely $\eta_{t,i}=\gamma\|g_{t,i}\|_*$ with $\gamma=c\beta$.
 An explicit sufficient choice of the fixed $c>0$ is given in the proof of
 Lemma~\ref{lem:nest_smooth_tracking}.
 \item[\emph{(ii)}] Under the generalized form of Assumption~\ref{as:2} and
@@ -49,16 +49,15 @@ for any fixed $\eta_i>0$.
 All constants are independent of $T$.
 \end{theorem}
 
-The proof has two parts: a squared-error tracking estimate for ordinary
-smoothness and a first-moment estimate for generalized smoothness.
-For both, cut a round just before the server step. A state consists of
-$(X,W,M,M_{\rm prev},g)$, and its successor first forms $(X',W')$ by the
-step and downlink, then queries fresh gradients at $W'$, and finally applies
-\eqref{eq:nest_momentum}. Denote conditional expectation given this state by
-$\mathbb E_t$. This is the same rotation as in
-Proposition~\ref{prop:instance}: the initial step is zero and
-$X_{t+1}^{\rm rot}=X_t^{\rm paper}$. The previous buffer is carried as an
-extra analysis state. In particular,
+We bound the second moment of the estimation error for ordinary
+smoothness and its first moment for generalized smoothness. In both proofs,
+index the state $(X,W,M,M_{\rm prev},g)$ just before the server update.
+The server and clients first obtain $(X',W')$. The clients then compute fresh
+gradients at $W'$ and update their estimates by \eqref{eq:nest_momentum}.
+Write $\mathbb E_t$ for conditional expectation given the current state.
+As in Proposition~\ref{prop:instance}, the initial server update is zero,
+so $X_{t+1}^{\rm rot}=X_t^{\rm paper}$. We include the previous momentum
+$M_{\rm prev}$ to express the change in the Nesterov target.
 \begin{align}
  V_i^{(j)}&=(2-\beta)M_i^{(j)}-aM_{{\rm prev},i}^{(j)},\nonumber\\
  V_i^{(j)\prime}-V_i^{(j)}
@@ -171,7 +170,7 @@ Here smooth descent contributes $L_i\gamma^2\|g_i\|_*^2/2$;
 all tracking movement terms contribute at most
 $\zeta_i^{\rm N}\gamma^3\|g_i\|_*^2$, which the stated condition absorbs.
 
-It remains to choose a sharp-step scale that satisfies this condition
+It remains to choose a learning-rate scale that satisfies this condition
 uniformly over $\beta$. Define
 \begin{align*}
  Z_i^{\rm N}={}&(4b_i+15R_i)\ell_i^2\\

@@ -1,52 +1,55 @@
 \appendix
 % \subsection{Additional experiments / Proofs of Theorems}\label{app:exp}
-\section{\cx{Preliminaries: LMO and Muon}}\label{app:prelim}
+\section{Linear Minimization Oracles and Muon}\label{app:prelim}
 
-\cx{This appendix states in full the definitions that Section~\ref{sec:proState} uses in abbreviated form.}
-
-Equip $\mathbb{R}^{m\times n}$ with the inner product $\langle \mathbf{M},\mathbf{D}\rangle=\sum_{i,j}{M}_{ij}{D}_{ij}$, let $\|\cdot\|$ be a norm on it, let $\mathcal{B}=\{\mathbf{D}\in\mathbb{R}^{m\times n}\,:\,\|\mathbf{D}\|\le1\}$ be its unit ball, and let $\|\mathbf{M}\|_{\mathrm{dual}}=\max_{\mathbf{D}\in\mathcal{B}}\langle\mathbf{M},\mathbf{D}\rangle$ be the dual norm. The \emph{Linear Minimization Oracle} (LMO) of $\|\cdot\|$ minimizes a linear form over the unit ball: it outputs
+For matrices, write $\langle\mathbf M,\mathbf D\rangle=\sum_{i,j}M_{ij}D_{ij}$. Let $\mathcal B=\{\mathbf D\in\mathbb R^{m\times n}:\|\mathbf D\|\le1\}$ be the unit ball of a norm $\|\cdot\|$. Its dual norm is $\|\mathbf M\|_{\mathrm{dual}}=\max_{\mathbf D\in\mathcal B}\langle\mathbf M,\mathbf D\rangle$. A linear minimization oracle selects
 \begin{equation}\label{eq:lmo_def}
-A(\mathbf{M})\in\arg\min_{\mathbf{D}\in\mathcal{B}}\ \langle \mathbf{M}, \mathbf{D}\rangle=-\bigl\{\mathbf{D}\in\mathcal{B}\,:\,\langle\mathbf{M},\mathbf{D}\rangle=\|\mathbf{M}\|_{\mathrm{dual}}\bigr\},
+A(\mathbf M)\in\arg\min_{\mathbf D\in\mathcal B}\langle\mathbf M,\mathbf D\rangle,
+\qquad
+\langle\mathbf M,A(\mathbf M)\rangle=-\|\mathbf M\|_{\mathrm{dual}}\le0.
 \end{equation}
-Hence $\langle\mathbf{M},A(\mathbf{M})\rangle=-\|\mathbf{M}\|_{\mathrm{dual}}\le0$: the oracle returns a steepest-descent direction with respect to $\|\cdot\|$, normalized to the unit ball. The minimizer need not be unique, whence the inclusion; at rank-deficient $\mathbf{M}$ we use the rank-$r$ selection fixed in the next paragraph. An LMO method minimizes a differentiable objective $F$ by stepping along this direction: at the iterate $\mathbf{X}$ it forms an \emph{effective update direction} $\mathbf{M}$, a stochastic gradient or a momentum estimate in every method below, and moves along $A(\mathbf{M})$, the minimizer over $\mathcal{B}$ of the first-order model $\mathbf{D}\mapsto F(\mathbf{X})+\langle\mathbf{M},\mathbf{D}\rangle$. Each layer of Section~\ref{sec:proState} \cl{is given} its own norm and so its own oracle \citep{riabinin2025gluon}; for the role of the construction in optimizer design see \citep{bernstein2024old,bernstein2025deriving,pethick2025training,kovalev2025understanding,riabinin2025gluon,cesista2025schattenp,kravatskiy2025kyfannorms}.
+For an objective $F$ at iterate $\mathbf X$, the input $\mathbf M$ is a stochastic gradient or a momentum estimate. The oracle minimizes the linear model $F(\mathbf X)+\langle\mathbf M,\mathbf D\rangle$ over $\mathcal B$, and the optimizer moves along $A(\mathbf M)$. Each layer can use its own norm and corresponding oracle \citep{riabinin2025gluon}. See \citet{bernstein2024old,bernstein2025deriving,pethick2025training,kovalev2025understanding,cesista2025schattenp,kravatskiy2025kyfannorms} for applications of this construction to optimizer design.
 
-Muon is the instance in which each matrix layer \cl{is equipped with} the spectral norm $\|\cdot\|_{2\to2}$, so that the oracle uses the matrix structure of the gradient and the update direction is obtained by orthogonalizing the gradient matrix \cite{bernstein2024old}. Let $\mathbf{M}=\mathbf{U}\boldsymbol{\Sigma}\mathbf{V}^\top$ be the singular value decomposition (SVD) of the matrix $\mathbf{M}\in\mathbb{R}^{m\times n}$, where $\mathbf{U}\in\mathbb{R}^{m\times r}$ and $\mathbf{V}\in\mathbb{R}^{n\times r}$ are the orthonormal matrices of singular vectors, $\boldsymbol{\Sigma}\in\mathbb{R}^{r\times r}$ is the diagonal matrix of singular values, and $r=\mathrm{rank}(\mathbf{M})$. Then the LMO direction is $A(\mathbf{M})=-\mathbf{U}\mathbf{V}^\top$: Muon selects an orthonormal update direction corresponding to the solution of the linear minimization problem induced by the spectral norm geometry. Orthogonalization equalizes the singular values of the update, so that the directions in which the gradient is weak are not crowded out by the dominant ones \citep{jordan2024muon}; large-scale pretraining studies report a corresponding efficiency gain over AdamW \citep{liu2025muon,shah2025practical}. The reference implementation obtains $\mathbf{U}_t\mathbf{V}_t^\top$ from a fixed number of Newton--Schulz iterations rather than from an SVD \citep{jordan2024muon}; Algorithm~\ref{alg:muon_lmo} gives the procedure and the coefficients we use.
+Muon uses the spectral norm $\|\cdot\|_{2\to2}$ on each matrix layer \citep{bernstein2024old}. For a rank-$r$ momentum matrix, write its compact singular value decomposition as $\mathbf M=\mathbf U\boldsymbol\Sigma\mathbf V^\top$, with $\mathbf U\in\mathbb R^{m\times r}$ and $\mathbf V\in\mathbb R^{n\times r}$ having orthonormal columns. We select $A(\mathbf M)=-\mathbf U\mathbf V^\top$, including when $\mathbf M$ is rank deficient and the minimizer is nonunique. The product $\mathbf U\mathbf V^\top$ preserves the singular vectors and sets every nonzero singular value to one. Large-scale pretraining studies report improved training efficiency with Muon compared with AdamW \citep{liu2025muon,shah2025practical}. The reference implementation approximates this product with a fixed number of Newton--Schulz iterations \citep{jordan2024muon}. Algorithm~\ref{alg:muon_lmo} gives the approximation and its coefficients.
 
-\paragraph{Choice of layer norm and the shape factor.} Muon is also presented in the RMS$\to$RMS operator norm, $\sqrt{n/m}\,\|\cdot\|_{2\to2}$ on $\mathbb{R}^{m\times n}$ \citep{bernstein2024old,pethick2025training}. The two \cl{presentations} give different oracles: the unit ball of $\sqrt{n/m}\,\|\cdot\|_{2\to2}$ is the spectral ball scaled by $\sqrt{m/n}$, so its LMO is $-\sqrt{m/n}\,\mathbf{U}\mathbf{V}^\top$. The unscaled $-\mathbf{U}\mathbf{V}^\top$ therefore belongs to the spectral norm and to no other, since a norm whose oracle it is has $\|\mathbf{M}\|_{\mathrm{dual}}=\langle\mathbf{M},\mathbf{U}\mathbf{V}^\top\rangle=\|\mathbf{M}\|_{*}$ for every $\mathbf{M}$ and hence equals $\|\cdot\|_{2\to2}$ by biduality. We take the spectral norm, in which Assumption~\ref{as:2} is stated, and treat the shape factor as a step-size question, for three reasons. It is a positive per-layer constant, so it changes neither $\operatorname{sign}(\cdot)$ nor the sign of any descent inner product, and no result of this paper is sensitive to it. The RMS$\to$RMS value $\sqrt{m/n}$ is not in fact the factor Muon uses: the reference implementation applies $\sqrt{\max(1,m/n)}$ \citep{jordan2024muon}, which agrees with it only for $m\ge n$ and is \cl{the factor} our unit-gain rule returns (Appendix~\ref{app:lrscale}). And that rule must also scale the two sign-terminated placements, for which no norm supplies a scale at all: by Theorems~\ref{th:1} and~\ref{th:3} they are oracles for none.
+\paragraph{Layer norms and learning-rate multipliers.} The root-mean-square (RMS) norm of a vector is its Euclidean norm divided by the square root of its length. The corresponding operator norm of an $m\times n$ matrix is $\sqrt{n/m}\,\|\cdot\|_{2\to2}$ \citep{bernstein2024old,pethick2025training}. Its unit ball is the spectral-norm ball scaled by $\sqrt{m/n}$, so its oracle returns $-\sqrt{m/n}\,\mathbf U\mathbf V^\top$. The unscaled output $-\mathbf U\mathbf V^\top$ characterizes the spectral norm. Indeed, an oracle with this output has dual norm $\langle\mathbf M,\mathbf U\mathbf V^\top\rangle=\|\mathbf M\|_*$ for every $\mathbf M$, and the dual norm determines the original norm.
 
-\paragraph{\cx{Layerwise generalized smoothness.}} Corollary~\ref{cor:l0l1} requires Assumption~\ref{as:2} only in its weaker layer-wise $(L^0,L^1)$ form, which replaces the constant $L_i^{g}$ by $L^{0,g}_i + L^{1,g}_i\|\nabla_i g(\mathbf{X})\|_{*}$ \citep{riabinin2025gluon,pethick2025generalized}: for every layer $i$ and all parameter tuples $\mathbf{X},\mathbf{Y}$,
+Assumption~\ref{as:2} uses the spectral norm. Positive scaling leaves the signs unchanged, and a positive scalar on the final direction can be incorporated into the learning rate. The reference Muon implementation uses $\sqrt{\max(1,m/n)}$, which equals $\sqrt{m/n}$ for $m\ge n$ \citep{jordan2024muon}. Appendix~\ref{app:lrscale} derives the same multiplier for polar directions and gives the corresponding multiplier for matrices of signs.
+
+\paragraph{\cx{Layerwise generalized smoothness.}} Corollary~\ref{cor:l0l1} uses the $(L^0,L^1)$ form of Assumption~\ref{as:2}. The smoothness coefficient may grow with the gradient norm \citep{riabinin2025gluon,pethick2025generalized}. For each layer $i$ and all parameter tuples $\mathbf X,\mathbf Y$, we require
 \begin{equation}
 \|\nabla_i g(\mathbf{X}) - \nabla_i g(\mathbf{Y})\|_{*} \le \bigl(L^{0,g}_i + L^{1,g}_i\|\nabla_i g(\mathbf{X})\|_{*}\bigr)\,\|\mathbf{X}_i - \mathbf{Y}_i\|_{2\to 2},
 \end{equation}
-again with one pair of constants per layer for $g=f$ and per layer and client for $g=f_j$; at $L^{1,g}_i=0$ the display is Assumption~\ref{as:2}. It is Assumptions~8--9 of \citet{gruntkowska2025error}, the hypotheses of the theorem Corollary~\ref{cor:l0l1} quotes, stated there as here for \emph{arbitrary} pairs: the tuples may differ in every block although only block $i$ enters the bound. That quantifier is strong. Fixing $\mathbf{X}_i=\mathbf{Y}_i$ while varying the remaining blocks forces $\nabla_i g(\mathbf{X})=\nabla_i g(\mathbf{Y})$, so each $\nabla_i g$ depends on its own block alone, and a function satisfying the bound with finite constants is additively separable across layers. At $p=1$, the setting of every counterexample and synthetic measurement in this paper, the restriction is empty and the display is ordinary $(L^0,L^1)$-smoothness. For a multilayer network it is the framework's idealization, and we inherit it unweakened: the descent lemma behind Theorem~\ref{thm:conv} applies the bound along a step in which every layer moves, which the restriction to pairs differing in one block would not license.
+There is one pair of constants per layer for $f$ and one per layer and client for $f_j$. Setting $L_i^{1,g}=0$ gives Assumption~\ref{as:2}. As in Assumptions~8--9 of \citet{gruntkowska2025error}, the inequality applies even when $\mathbf X$ and $\mathbf Y$ differ in several layers. In particular, setting $\mathbf X_i=\mathbf Y_i$ forces $\nabla_i g(\mathbf X)=\nabla_i g(\mathbf Y)$. Thus each block gradient depends only on its own block, and $g$ is additively separable across layers. For the single-block counterexamples and synthetic experiments, this condition imposes no restriction beyond $(L^0,L^1)$-smoothness. The descent bound behind Theorem~\ref{thm:conv} uses the inequality for a joint update of all layers.
 
-\section{Width-one blocks: vector parameters}\label{app:vector}
+\section{Vector Parameters}\label{app:vector}
 
 \cx{A vector parameter is represented as a $1\times n$ or $m\times1$ block.} The spectral, nuclear and Euclidean norms coincide, and $\operatorname{polar}(\mathbf{g})=\mathbf{g}/\|\mathbf{g}\|_2$ for $\mathbf{g}\neq\mathbf{0}$. \cx{The norm-equivalence constant in Corollary~\ref{cor:smooth} is $\bar\rho_i=1$.}
 
-\cx{For a row vector, the sign placements satisfy}
+For a row vector, taking signs before or after normalization gives
 \begin{equation*}
 \operatorname{sign}(\operatorname{polar}(\mathbf{g}))=\operatorname{sign}(\mathbf{g}),\qquad
 \operatorname{polar}(\operatorname{sign}(\mathbf{g}))=\tfrac{1}{\sqrt{n}}\operatorname{sign}(\mathbf{g}),
 \end{equation*}
-\cx{The two-sided placement also returns $\operatorname{sign}(\mathbf g)$, so all three reduce to SignSGD up to a positive step-size factor.}
+Applying signs a second time in MuonSign gives $\operatorname{sign}(\mathbf g)$. Thus SignMuon and MuonSign give the SignSGD direction, and MuonUSign gives that direction scaled by $1/\sqrt n$.
 
 \paragraph{\cx{Parameter groups in the experiments.}} \cx{CIFAR runs assign biases, normalization parameters and the classifier head to AdamW. NanoGPT assigns scalars, embeddings and the head to distributed Adam, and applies the tested method to hidden matrices and gate weights, including the $1\times12$ \texttt{smear\_gate}.}
 
 \section{\cx{Divergence results}}\label{app:divergence}
 \subsection{\cx{Ascent criterion on linear objectives}}\label{app:proof_reduction}
 
-The criterion quoted in Section~\ref{sec:theory} collapses each of the three methods to a single scalar inequality and removes momentum from the discussion entirely.
+For a constant gradient, both momentum rules produce the same update direction. The sign of one inner product then determines whether the objective increases or decreases.
 
 \begin{proposition}[Ascent criterion on linear objectives]\label{prop:reduction}
-Run any of the three methods \eqref{eq:three_placements} on the linear objective \eqref{eq:lin_obj} with $\mathbf{G}\neq\mathbf{0}$, from an arbitrary $\mathbf{X}_0$, with any momentum coefficient $\mu\in[0,1)$ under either the Standard or the Nesterov rule. \cx{Assume that every argument of $\operatorname{sign}$ in the chosen placement, evaluated at $\mathbf G$, has no zero entries.} Then $\tilde{\mathbf{M}}_t=\gamma_t\,\mathbf{G}$ with $\gamma_t>0$, the update direction is the constant matrix $\mathbf{s}(\mathbf{G})$ obtained by substituting $\mathbf{G}$ for $\tilde{\mathbf{M}}_t$ in \eqref{eq:three_placements}, and
+Apply any method in \eqref{eq:three_placements} to the linear objective \eqref{eq:lin_obj} with $\mathbf G\ne\mathbf0$, from any $\mathbf X_0$, with $\mu\in[0,1)$ and either EMA or Nesterov momentum. Assume that when the direction is computed at $\mathbf G$, every matrix passed to $\operatorname{sign}$ has nonzero entries. Then $\tilde{\mathbf M}_t=\gamma_t\mathbf G$ for some $\gamma_t>0$, and the update direction is the fixed matrix $\mathbf s(\mathbf G)$ obtained by replacing $\tilde{\mathbf M}_t$ with $\mathbf G$ in \eqref{eq:three_placements}. The objective changes by
 \begin{equation*}
 f(\mathbf{X}_{t})-f(\mathbf{X}_{t-1})=-\eta_t\,\bigl\langle \mathbf{G},\ \mathbf{s}(\mathbf{G})\bigr\rangle .
 \end{equation*}
 In particular, if $\langle \mathbf{G},\mathbf{s}(\mathbf{G})\rangle<0$ then $f$ strictly increases at every iteration for any $\eta_t>0$, and $f(\mathbf{X}_t)\to+\infty$ whenever $\sum_t\eta_t=\infty$ (for instance, for any constant step size).
 \end{proposition}
 
-\paragraph{Proof of Proposition~\ref{prop:reduction}.} On the linear objective \eqref{eq:lin_obj} the gradient is globally constant, $\mathbf{G}_t=\mathbf{G}$, so the momentum buffer of \eqref{eq:signa_general} is $\mathbf{M}_t=(1-\mu)\sum_{i=0}^{t-1}\mu^i\,\mathbf{G}=(1-\mu^t)\,\mathbf{G}$. Both momentum rules then return a positive multiple of $\mathbf{G}$,
+\begin{paperproof}
+On the linear objective \eqref{eq:lin_obj} the gradient is globally constant, $\mathbf{G}_t=\mathbf{G}$, so the momentum buffer of \eqref{eq:signa_general} is $\mathbf{M}_t=(1-\mu)\sum_{i=0}^{t-1}\mu^i\,\mathbf{G}=(1-\mu^t)\,\mathbf{G}$. Both momentum rules then return a positive multiple of $\mathbf{G}$,
 \begin{equation}
 \tilde{\mathbf{M}}_t=\gamma_t\,\mathbf{G},\qquad
 \gamma_t=
@@ -55,11 +58,12 @@ In particular, if $\langle \mathbf{G},\mathbf{s}(\mathbf{G})\rangle<0$ then $f$ 
 1-\mu^{t+1}, & \text{(Nesterov)},
 \end{cases}
 \end{equation}
-both positive for $t\ge1$ because $\mu\in[0,1)$; the Nesterov case is $(1-\mu)\mathbf{G}+\mu(1-\mu^{t})\mathbf{G}$. (Under the heavy-ball convention every $\gamma_t$ is multiplied by $1/(1-\mu)$, which changes nothing below.) The elementwise $\operatorname{sign}(\cdot)$ and the Muon LMO $\operatorname{polar}(\cdot)$ are each invariant under multiplication by a positive scalar, so evaluating \eqref{eq:three_placements} at $\tilde{\mathbf{M}}_t=\gamma_t\mathbf{G}$ returns the same matrix as evaluating it at $\mathbf{G}$; that is, $\mathbf{s}_t=\mathbf{s}(\mathbf{G})$ for every $t$, independently of $\mu$ and of the momentum variant. Hence $f(\mathbf{X}_{t})-f(\mathbf{X}_{t-1})=\langle\mathbf{G},\mathbf{X}_{t}-\mathbf{X}_{t-1}\rangle=-\eta_t\langle\mathbf{G},\mathbf{s}(\mathbf{G})\rangle$, which is \eqref{eq:lin_increment}. If $\langle\mathbf{G},\mathbf{s}(\mathbf{G})\rangle<0$, then $f(\mathbf{X}_t)=f(\mathbf{X}_0)-\langle\mathbf{G},\mathbf{s}(\mathbf{G})\rangle\sum_{i=1}^{t}\eta_i$ increases strictly at every step and diverges to $+\infty$ whenever $\sum_t\eta_t=\infty$. $\blacksquare$
+Both factors are positive for $t\ge1$, since $\mu\in[0,1)$. Using the heavy-ball convention multiplies them by $1/(1-\mu)$ and preserves positivity. The compact-SVD polar factor is invariant under positive scaling, and so is the sign of each nonzero entry. Thus $\mathbf s_t=\mathbf s(\mathbf G)$ at every iteration. Substituting the update into $\langle\mathbf G,\mathbf X_t-\mathbf X_{t-1}\rangle$ gives \eqref{eq:lin_increment}. Summing over iterations yields $f(\mathbf X_t)=f(\mathbf X_0)-\langle\mathbf G,\mathbf s(\mathbf G)\rangle\sum_{i=1}^t\eta_i$, which gives the claimed divergence when the inner product is negative and the learning rates have a divergent sum.
+\end{paperproof}
 
-By Proposition~\ref{prop:reduction}, each divergence theorem reduces to exhibiting a single gradient $\mathbf{G}$ with $\langle\mathbf{G},\mathbf{s}(\mathbf{G})\rangle<0$; the three proofs below accomplish exactly this, and momentum requires no further comment.
+We now construct matrices $\mathbf G$ for which $\langle\mathbf G,\mathbf s(\mathbf G)\rangle<0$ in each of the three methods.
 
-\subsection{\cx{Proof of Theorem~\ref{th:1}: SignMuon}}\label{app:proof_th1}
+\subsection{\optedit{SignMuon}}\label{app:proof_th1}
 % Back to 0: these three keep the numbers 1-3 they have always had, even though
 % they are now stated after Theorem 4 (see the note at its statement).
 \setcounter{theorem}{0}
@@ -67,6 +71,7 @@ By Proposition~\ref{prop:reduction}, each divergence theorem reduces to exhibiti
 There is a matrix $\mathbf{G}\in\mathbb{R}^{4\times4}$ with $\bigl\langle \mathbf{G},\operatorname{sign}(\operatorname{polar}(\mathbf{G}))\bigr\rangle=-\tfrac{42468}{103}<0$. Hence SignMuon ascends on \eqref{eq:lin_obj}: $f$ strictly increases at every iteration for all $\eta_t>0$, all $\mu\in[0,1)$, and both momentum variants.
 \end{theorem}
 
+\begin{paperproof}
 For SignMuon $\mathbf{s}(\mathbf{G})=\operatorname{sign}(\operatorname{polar}(\mathbf{G}))$, so by \eqref{eq:lin_increment} it suffices to construct $\mathbf{G}\in\mathbb{R}^{4\times4}$ with $\langle \mathbf{G}, \operatorname{sign}(\operatorname{polar}(\mathbf{G})) \rangle < 0$. Group the SVD $\mathbf{G}=\mathbf{U}\boldsymbol{\Sigma}\mathbf{V}^\top$ of an invertible $\mathbf{G}$ as the polar decomposition $\mathbf{G}=\mathbf{Q}\mathbf{H}$, with $\mathbf{Q}=\mathbf{U}\mathbf{V}^\top=\operatorname{polar}(\mathbf{G})$ orthogonal and $\mathbf{H}=\mathbf{V}\boldsymbol{\Sigma}\mathbf{V}^\top\succ0$ symmetric. Only the symmetric part of $\mathbf{Q}^\top\operatorname{sign}(\mathbf{Q})$ then contributes to the trace against $\mathbf{H}$:
 \begin{equation}\label{eq:qsignq}
 \langle\mathbf{G},\operatorname{sign}(\operatorname{polar}(\mathbf{G}))\rangle=\operatorname{tr}\bigl(\mathbf{H}\mathbf{Q}^\top\operatorname{sign}(\mathbf{Q})\bigr)=\bigl\langle\mathbf{H},\operatorname{sym}(\mathbf{Q}^\top\operatorname{sign}(\mathbf{Q}))\bigr\rangle,
@@ -77,16 +82,16 @@ We construct $\mathbf{G} \in \mathbb{R}^{4 \times 4}$ by defining a specific ort
 \begin{equation}
 \mathbf{O} = \frac{1}{103} \begin{pmatrix} 101 & 20 & 2 & -2 \\ -20 & 97 & 20 & -20 \\ -2 & 20 & 2 & 101 \\ -2 & 20 & -101 & -2 \end{pmatrix}.
 \end{equation}
-Because no entry is zero, its element-wise sign matrix $\mathbf{S} = \operatorname{sign}(\mathbf{O})$ is uniquely defined. Now, let $\mathbf{u}_1$ and $\mathbf{v}_1$ be the following exact unit vectors:
+Since $\mathbf O$ has no zero entries, $\mathbf S=\operatorname{sign}(\mathbf O)$ is uniquely defined. Choose the unit vectors
 \begin{equation}
 \mathbf{u}_1 = \frac{1}{\sqrt{309}} \begin{pmatrix} 10 \\ -3 \\ 10 \\ 10 \end{pmatrix}, \quad \mathbf{v}_1 = \frac{1}{\sqrt{309}} \begin{pmatrix} 10 \\ 3 \\ -10 \\ 10 \end{pmatrix}.
 \end{equation}
-\cl{A direct check gives $\mathbf{O} \mathbf{v}_1 = \mathbf{u}_1$: $\mathbf{u}_1$ and $\mathbf{v}_1$ are a left and a right singular vector of this orthogonal block.} The crucial feature of this geometry is that the Frobenius inner product between this rank-1 component and the sign matrix $\mathbf{S}$ yields an exact, strictly negative fraction:
+Direct multiplication gives $\mathbf O\mathbf v_1=\mathbf u_1$. The rank-one matrix $\mathbf u_1\mathbf v_1^\top$ has a negative inner product with $\mathbf S$.
 \begin{equation}
 \langle \mathbf{u}_1 \mathbf{v}_1^\top, \mathbf{S} \rangle = \mathbf{u}_1^\top \mathbf{S} \mathbf{v}_1 = -\frac{43}{103}.
 \end{equation}
 
-We construct the gradient matrix $\mathbf{G}$ by assigning a large singular value ($\sigma_1 = 1001$) to this pathological component and a singular value of $1$ to the rest of the orthogonal space. Exactly,
+We amplify this component by giving it singular value $1001$ and assigning singular value $1$ in all other directions. This gives
 \begin{equation}\label{eq:th1_G}
 \mathbf{G} := 1000\,\mathbf{u}_1\mathbf{v}_1^\top+\mathbf{O}
 = \frac{1}{309}\begin{pmatrix}
@@ -122,24 +127,26 @@ Substituting the resulting matrix $\mathbf{G}$ into the descent condition yields
 \begin{equation}
 \langle \mathbf{G}, \mathbf{S} \rangle = \langle 1000 \, \mathbf{u}_1 \mathbf{v}_1^\top + \mathbf{O}, \mathbf{S} \rangle = 1000 \langle \mathbf{u}_1 \mathbf{v}_1^\top, \mathbf{S} \rangle + \langle \mathbf{O}, \mathbf{S} \rangle.
 \end{equation}
-The inner product $\langle \mathbf{O}, \mathbf{S} \rangle$ is equivalent to the $L_1$ norm (sum of absolute values) of $\mathbf{O}$, which equals exactly $\frac{532}{103}$. Therefore:
+The inner product $\langle\mathbf O,\mathbf S\rangle$ equals the sum of the absolute entries of $\mathbf O$, which is $532/103$. Substitution gives
 \begin{equation}
 \langle \mathbf{G}, \mathbf{S} \rangle = 1000 \left(-\frac{43}{103}\right) + \frac{532}{103} = -\frac{42468}{103} \approx -412.31.
 \end{equation}
-Here $\mathbf{S}=\operatorname{sign}(\mathbf{O})=\operatorname{sign}(\operatorname{polar}(\mathbf{G}))=\mathbf{s}(\mathbf{G})$, so $\langle \mathbf{G}, \mathbf{s}(\mathbf{G}) \rangle=-\tfrac{42468}{103}<0$. By Proposition~\ref{prop:reduction}, SignMuon strictly ascends, $f(\mathbf{X}_{t})-f(\mathbf{X}_{t-1})=\tfrac{42468}{103}\,\eta_t>0$ at every iteration, for every $\eta_t>0$, every $\mu\in[0,1)$, and both momentum variants; $f(\mathbf{X}_t)\to+\infty$ under any non-summable step size. $\blacksquare$
+Here $\mathbf{S}=\operatorname{sign}(\mathbf{O})=\operatorname{sign}(\operatorname{polar}(\mathbf{G}))=\mathbf{s}(\mathbf{G})$, so $\langle \mathbf{G}, \mathbf{s}(\mathbf{G}) \rangle=-\tfrac{42468}{103}<0$. By Proposition~\ref{prop:reduction}, SignMuon strictly ascends, $f(\mathbf{X}_{t})-f(\mathbf{X}_{t-1})=\tfrac{42468}{103}\,\eta_t>0$ at every iteration, for every $\eta_t>0$, every $\mu\in[0,1)$, and both momentum variants; $f(\mathbf{X}_t)\to+\infty$ under any non-summable step size.
+\end{paperproof}
 
-\subsection{\cx{Proof of Theorem~\ref{th:2}: MuonUSign}}\label{app:proof_th2}
+\subsection{\optedit{MuonUSign}}\label{app:proof_th2}
 \begin{theorem}[Divergence of MuonUSign]\label{th:2}
 There is a matrix $\mathbf{G}\in\mathbb{R}^{5\times5}$ with $\bigl\langle \mathbf{G},\operatorname{polar}(\operatorname{sign}(\mathbf{G}))\bigr\rangle\approx-13.89<0$. Hence MuonUSign ascends on \eqref{eq:lin_obj} for all $\eta_t>0$, all $\mu\in[0,1)$, and both momentum variants.
 \end{theorem}
 
+\begin{paperproof}
 MuonUSign (\cref{alg:muon_usign}) applies the sign \emph{before} the LMO, so $\mathbf{s}(\mathbf{G})=\operatorname{polar}(\operatorname{sign}(\mathbf{G}))$. By \eqref{eq:lin_increment} it suffices to construct $\mathbf{G}\in\mathbb{R}^{5\times5}$ with $\langle\mathbf{G},\operatorname{polar}(\operatorname{sign}(\mathbf{G}))\rangle<0$.
 
-Here the step depends on $\mathbf{G}$ only through the magnitudes $|G_{ij}|$ and the sign pattern $\mathbf{S}=\operatorname{sign}(\mathbf{G})$; write $\mathbf{D}=\operatorname{polar}(\mathbf{S})$ for the direction it produces. Under the randomized convention $\mathbf{S}\in\{\pm1\}^{m\times n}$ throughout, and the entrywise identity $G_{ij}=|G_{ij}|\,S_{ij}$ holds without exception, both sides vanishing wherever $G_{ij}=0$. Consequently
+The direction depends only on the sign matrix $\mathbf S=\operatorname{sign}(\mathbf G)$. For $\mathbf D=\operatorname{polar}(\mathbf S)$, the gradient magnitudes enter only through the weights $|G_{ij}|$. Since $G_{ij}=|G_{ij}|S_{ij}$, we have
 \begin{equation}\label{eq:musign_pattern}
 \bigl\langle\mathbf{G},\operatorname{polar}(\operatorname{sign}(\mathbf{G}))\bigr\rangle=\textstyle\sum_{i,j}|G_{ij}|\,S_{ij}D_{ij},
 \end{equation}
-and likewise $\langle\mathbf{G},\operatorname{sign}(\mathbf{D})\rangle=\sum_{i,j}|G_{ij}|\,S_{ij}\operatorname{sign}(D_{ij})$ for the MuonSign step of Theorem~\ref{th:3}. Every summand in \eqref{eq:musign_pattern} is nonnegative unless some entry is \emph{mismatched}, $S_{ij}D_{ij}<0$. It therefore suffices to exhibit one sign matrix \cl{with} a mismatched entry: inflating $|G_{ij}|$ there, with the other magnitudes held fixed, drives the sum below zero.
+For MuonSign, the same identity holds with $\operatorname{sign}(\mathbf D)$ in place of $\mathbf D$. If $S_{ij}D_{ij}<0$ at some entry, increasing $|G_{ij}|$ there while fixing all other entries makes the sum negative.
 
 Fix the full-rank sign matrix $\mathbf{S}\in\{-1,1\}^{5\times 5}$,
 \begin{equation}\label{eq:muonsign_S}
@@ -151,24 +158,26 @@ Fix the full-rank sign matrix $\mathbf{S}\in\{-1,1\}^{5\times 5}$,
  1 &  1 &  1 & -1 &  1
 \end{pmatrix},
 \end{equation}
-and let $\mathbf{D}=\operatorname{polar}(\mathbf{S})$ be its (unique, since $\mathbf{S}$ is full rank) polar factor. A direct computation gives $D_{4,2}=-1/\sqrt{17}\approx-0.2425<0$ while $\operatorname{sign}(D_{i,j})=S_{i,j}$ at all $24$ other entries; equivalently, $\operatorname{sign}(\mathbf{D})$ and $\mathbf{S}$ disagree at exactly the single entry $(4,2)$, where $S_{4,2}=+1$. We exploit this lone mismatch. Define
+Since $\mathbf S$ has full rank, it has a unique polar factor $\mathbf D$. Direct computation gives $D_{4,2}=-1/\sqrt{17}$ and $\operatorname{sign}(D_{ij})=S_{ij}$ at the other $24$ entries. The signs differ only at $(4,2)$, where $S_{4,2}=+1$. We set
 \begin{equation}\label{eq:muonsign_G}
 \mathbf{G} = \epsilon\,\mathbf{S} + (M-\epsilon)\,\mathbf{e}_4\mathbf{e}_2^\top, \qquad \epsilon>0,\; M>\epsilon,
 \end{equation}
-so that $G_{4,2}=M>0$ and $G_{i,j}=\epsilon S_{i,j}$ otherwise; hence $\operatorname{sign}(\mathbf{G})=\mathbf{S}$ and $\operatorname{polar}(\operatorname{sign}(\mathbf{G}))=\mathbf{D}$ for every $M>0$. The descent inner product splits as
+The entries have signs $\mathbf S$ for every $M>\epsilon$, and the polar factor stays fixed. The inner product is
 \begin{equation}
 \langle \mathbf{G}, \mathbf{D}\rangle
 = \epsilon\!\!\sum_{(i,j)\neq(4,2)}\!\! S_{i,j}D_{i,j} \;+\; M\,D_{4,2}
 = \epsilon\,C + M\,D_{4,2},
 \end{equation}
-where $C:=\sum_{(i,j)\neq(4,2)}|D_{i,j}|\cx{=6+18/\sqrt{17}\approx10.366}>0$ is fixed (every such entry agrees in sign with $\mathbf{S}$), while $M\,D_{4,2}=-M/\sqrt{17}\to-\infty$. Thus $\langle\mathbf{G},\mathbf{D}\rangle<0$ for any $M>\sqrt{17}\,C\epsilon\approx42.7\,\epsilon$; with $\epsilon=1,\ M=100$ one obtains $\langle\mathbf{G},\mathbf{D}\rangle\cx{=6-82/\sqrt{17}\approx-13.89}$, for the exact polar factor that the theorem is stated over. By Proposition~\ref{prop:reduction}, MuonUSign strictly ascends on $f(\mathbf{X})=\langle\mathbf{G},\mathbf{X}\rangle$ for every $\eta_t>0$, every $\mu\in[0,1)$, and both momentum variants; $f(\mathbf{X}_t)\to+\infty$ under any non-summable step size. $\blacksquare$
+Here $C=\sum_{(i,j)\ne(4,2)}|D_{ij}|=6+18/\sqrt{17}$, and $D_{4,2}=-1/\sqrt{17}$. The inner product is negative for $M>\sqrt{17}\,C\epsilon$. With $\epsilon=1$ and $M=100$, it equals $6-82/\sqrt{17}\approx-13.89$. Proposition~\ref{prop:reduction} then gives the claims for MuonUSign.
+\end{paperproof}
 
-\subsection{\cx{Proof of Theorem~\ref{th:3}: MuonSign}}\label{app:proof_th3}
+\subsection{\optedit{MuonSign}}\label{app:proof_th3}
 \begin{theorem}[Divergence of MuonSign]\label{th:3}
 For the \emph{same} matrix $\mathbf{G}\in\mathbb{R}^{5\times5}$ as in Theorem~\ref{th:2}, $\bigl\langle \mathbf{G},\operatorname{sign}(\operatorname{polar}(\operatorname{sign}(\mathbf{G})))\bigr\rangle=-76<0$. Hence MuonSign ascends on \eqref{eq:lin_obj} for all $\eta_t>0$, all $\mu\in[0,1)$, and both momentum variants.
 \end{theorem}
 
-MuonSign (\cref{alg:muon_sign}) signs the polar factor as well, so $\mathbf{s}(\mathbf{G})=\operatorname{sign}(\operatorname{polar}(\operatorname{sign}(\mathbf{G})))=\operatorname{sign}(\mathbf{D})$. We reuse the \emph{same} $\mathbf{S}$ and $\mathbf{G}$ of \eqref{eq:muonsign_S}--\eqref{eq:muonsign_G}: since $\operatorname{sign}(\mathbf{G})=\mathbf{S}$, the bidirectional step is the constant matrix $\operatorname{sign}(\mathbf{D})$, which agrees with $\mathbf{S}$ at all $24$ entries except $(4,2)$, where $\operatorname{sign}(D_{4,2})=-1=-S_{4,2}$. Using $S_{i,j}^2=1$ everywhere,
+\begin{paperproof}
+MuonSign (\cref{alg:muon_sign}) takes the entrywise sign of the polar factor as well. For the gradient $\mathbf G$ and sign matrix $\mathbf S$ in \eqref{eq:muonsign_S}--\eqref{eq:muonsign_G}, its direction is $\operatorname{sign}(\mathbf D)$. The $24$ entries that agree with $\mathbf S$ contribute $\epsilon$ each. The remaining entry contributes $-M$. Thus
 \begin{equation}
 \begin{aligned}
 \langle \mathbf{G}, \operatorname{sign}(\mathbf{D})\rangle
@@ -176,10 +185,14 @@ MuonSign (\cref{alg:muon_sign}) signs the polar factor as well, so $\mathbf{s}(\
 &= 24\,\epsilon - M .
 \end{aligned}
 \end{equation}
-This is negative for every $M>24\epsilon$; with $\epsilon=1,\ M=100$ it equals exactly $-76$. By Proposition~\ref{prop:reduction}, MuonSign strictly ascends on $f(\mathbf{X})=\langle\mathbf{G},\mathbf{X}\rangle$ for every $\eta_t>0$, every $\mu\in[0,1)$, and both momentum variants; $f(\mathbf{X}_t)\to+\infty$ under any non-summable step size. In particular, the \emph{same} $5\times5$ linear instance is an ascent instance for the uplink-only placement (MuonUSign) and for the bidirectional one (MuonSign) alike. $\blacksquare$
+For $M>24\epsilon$, this inner product is negative. In particular, it is $-76$ for $\epsilon=1$ and $M=100$, the same parameters as in the MuonUSign example. Apply Proposition~\ref{prop:reduction} to conclude.
+\end{paperproof}
 
 \begin{codex}
-\noindent For each $\mathbf G$ in Theorems~\ref{th:1}--\ref{th:3}, the softplus
+\paragraph{\optedit{Smooth convex extension.}} \optedit{The three ascent examples extend to smooth, convex objectives bounded below.}
+
+\begin{paperproof}
+For each $\mathbf G$ in Theorems~\ref{th:1}--\ref{th:3}, the softplus
 $F(\mathbf X)=\log(1+\exp(\langle\mathbf G,\mathbf X\rangle))$ satisfies
 $F(\mathbf X)\ge0$. Its gradient is $q(\langle\mathbf G,\mathbf X\rangle)\mathbf G$,
 where $q(z)=(1+e^{-z})^{-1}$. The bound $0<q'(z)\le1/4$ gives convexity and
@@ -191,13 +204,16 @@ The sign and polar maps are invariant under positive scaling, so for $\eta_t>0$
 each step increases $\langle\mathbf G,\mathbf X\rangle$ by
 $-\eta_t\langle\mathbf G,\mathbf s(\mathbf G)\rangle>0$ and hence increases $F$.
 If $\sum_t\eta_t=\infty$, then $F(\mathbf X_t)\to\infty$.
+\end{paperproof}
 \end{codex}
 
 \input{signmuon_mishra_comparison.tex}
 
 \subsection{\cx{Comparison with S-Muon}}\label{app:smuon}
 % Moved here from Related Work to save main-part space.
-Taking the norms dual to the Ky Fan $k$-norms, \citet{kravatskiy2025kyfannorms} obtain the \emph{Fanion} family, whose updates $\sum_{i\le k}\mathbf{u}_i\mathbf{v}_i^\top$ interpolate between the rank-one step of the nuclear norm and Muon's full-rank $\mathbf{U}\mathbf{V}^\top$ at $k=\min(m,n)$; a conic combination of LMO algorithms is again an LMO algorithm, for the norm dual to the corresponding combination of dual norms. Their S-Muon is one such combination, $\tau\,\mathbf{U}\mathbf{V}^\top+(1-\tau)\,c\,\operatorname{sign}(\mathbf{M}_t)$ with fixed $\tau\in[0,1]$, $c>0$ (their notation differs; we reserve $\alpha$ for compressor contraction and $\eta$ for the learning rate). There the sign enters \emph{inside} the oracle, so the step is still an LMO for an explicit norm and inherits the convergence theory of one; our three placements act \emph{around} the oracle. A caution from the same work applies to us directly: they exhibit an LMO method (rank-one Neon) markedly worse than Muon in practice despite sharing its convergence asymptotics in the bounds of \citet{kovalev2025understanding} and \citet{riabinin2025gluon}, from which our own guarantee descends. A rate of the form $\mathcal{O}(T^{-1/2})$ is not a prediction of the performance a method will attain.
+\citet{kravatskiy2025kyfannorms} derive the Fanion directions $\sum_{i\le k}\mathbf u_i\mathbf v_i^\top$ from the norms dual to the Ky Fan $k$-norms. These directions range from a rank-one matrix for $k=1$ to Muon's $\mathbf U\mathbf V^\top$ for $k=\min(m,n)$.
+
+Their S-Muon forms a weighted sum $\tau\mathbf U\mathbf V^\top+(1-\tau)c\,\operatorname{sign}(\mathbf M_t)$ with $\tau\in[0,1]$ and $c>0$. The corresponding dual norm is the same weighted sum of the component dual norms, including the scale $c$. Thus the negative of the combined direction is an oracle output for an explicit norm. By contrast, the methods in \eqref{eq:three_placements} compose the operations, and Theorems~\ref{th:1}--\ref{th:3} show that the resulting directions can have negative inner product with the gradient.
 
 \input{ef21_signmuon_divergence.tex}
 
@@ -222,24 +238,26 @@ Taking the norms dual to the Ky Fan $k$-norms, \citet{kravatskiy2025kyfannorms} 
 
 
 \section{\cx{Reproducibility Details}}\label{app:repro}
-\paragraph{Computing infrastructure.}
-The synthetic study ran on one NVIDIA RTX A4000 (Python 3.12, PyTorch 2.7.0, CUDA 12.8). \cx{Centralized and federated CIFAR-10 runs used} an NVIDIA RTX A4500 ($19.6$\,GB) \cx{with} Python 3.12.11, PyTorch 2.5.1+cu124, CUDA 12.4. \cx{Language-modelling hardware is specified in} Appendix~\ref{app:nanogpt}.
 
-\paragraph{Randomness and seeds.}
-The network experiments \cx{seed} Python's \texttt{random} module, NumPy and PyTorch on all CUDA devices; the federated runs additionally pin cuDNN to deterministic kernels, while the centralized sweep leaves cuDNN autotuning enabled. \cx{CIFAR-10 uses seeds} $0$--$2$ \cx{for centralized learning and} $0$--$4$ \cx{for federated learning, reporting the mean} $\pm$ \cx{sample standard deviation. The weight-decay ablations use seed} $0$. \cx{NanoGPT uses one unseeded run per method. Synthetic seeds and averaging are specified in} Appendix~\ref{app:images_task}.
+\begin{codex}
+\paragraph{CIFAR-10 training settings.}
+For the main CIFAR-10 comparisons, we select only the base learning rate $\eta_0$. The Muon variants and SignSGD use the layerwise multipliers in \eqref{eq:unit_gain_main}. SGD and Adam use $\eta_0$ directly. We fix momentum at $0.9$ and weight decay at zero. Biases, normalization parameters, and the classifier head use AdamW with base rate $10^{-3}$. Both learning rates follow cosine schedules.
 
-\paragraph{\cx{CIFAR-10 settings.}}
-\cx{For the primary CIFAR-10 comparisons, only} $\eta_0$ \cx{is tuned.} Every method with a norm-fixed step is tuned and reported under the unit-gain rule~\eqref{eq:unit_gain_main}; SGD and Adam \cx{use} one global rate. Momentum is fixed at $0.9$ and weight decay at $0$ in the primary tables. \cx{Biases, normalization parameters and the classifier head use} AdamW at $10^{-3}$. \cx{Both learning rates follow cosine schedules.}
+\paragraph{Learning-rate selection and reporting.}
+We use a fixed $45{,}000$/$5{,}000$ train/validation split of the CIFAR-10 training set. For federated training, we set aside the validation images before partitioning the training images among clients. For each method, we start with five candidate rates on a $1$--$2$--$5$ grid. If the best rate lies at an endpoint, we extend the grid and repeat the search. We run each trial with seed $0$ for the full reporting horizon ($75$ epochs or $2{,}000$ rounds) and rank rates by mean accuracy over the last five validation evaluations.
 
-\paragraph{Learning-rate selection.}
-\cx{Both CIFAR-10 studies select} $\eta_0$ \cx{at seed} $0$ \cx{on a fixed} $45$k/$5$k train/validation partition; \cx{the federated validation split is held out before client partitioning. Each method starts from a five-point} $1$--$2$--$5$ \cx{lattice, widened and rerun when the optimum lies at an endpoint. Selection uses the full reporting horizon:} $75$ \cx{epochs for centralized learning or} $2000$ \cx{rounds for federated learning, ranked by validation accuracy averaged over the final five evaluations. The selected rate is reused for all final runs on the full} $50$k \cx{training set. Test accuracy is averaged over the final five evaluations of each run.}
+We then use the selected rate to train on all $50{,}000$ images. We average test accuracy over the last five evaluations of each run and report the mean and sample standard deviation across seeds. The centralized runs use seeds $0$--$2$, the federated runs use seeds $0$--$4$, and the weight-decay ablations use seed $0$. Appendix~\ref{app:images_cen} reports the centralized sweep. Appendix~\ref{app:fed_heterogeneous} explains how we reuse or retune rates when clients have different label distributions.
 
-\paragraph{\cx{Numerical conventions.}}
-The Muon LMO is computed in \texttt{bfloat16} (five Newton--Schulz steps) unless stated otherwise. \cx{Federated BatchNorm statistics remain at their initialization in training and evaluation; affine parameters are learned.} For EF21-MuonSign, training metrics are logged at the \cx{client model $\mathbf W$} while validation and test metrics are evaluated at the server model $\mathbf{X}$ of \eqref{eq:two_models}, except where a table states otherwise.
+\paragraph{Numerical settings.}
+Unless stated otherwise, we use five Newton--Schulz steps in \texttt{bfloat16} to approximate the polar factor. In federated runs, BatchNorm running statistics stay at their initial values during training and evaluation. The affine parameters are learned. For EF21-MuonSign, we log training metrics at the client model $\mathbf W$ and evaluate validation and test metrics at the server model $\mathbf X$ in \eqref{eq:two_models}, except where a table states otherwise.
 
-\section{The smooth convex problem}\label{app:images_task}
+\paragraph{Randomness and computing infrastructure.}
+We seed Python's \texttt{random} module, NumPy, and PyTorch on all CUDA devices for CIFAR-10. Federated runs use deterministic cuDNN kernels. The centralized sweep uses cuDNN autotuning. The CIFAR-10 runs use an NVIDIA RTX A4500 ($19.6$\,GB) with Python 3.12.11, PyTorch 2.5.1+cu124, and CUDA 12.4. The synthetic study uses an NVIDIA RTX A4000 with Python 3.12, PyTorch 2.7.0, and CUDA 12.8 (see Appendix~\ref{app:images_task} for seeds and averaging). NanoGPT uses one unseeded run per method. Appendix~\ref{app:nanogpt} gives the hardware.
+\end{codex}
 
-\cx{We compare optimization trajectories, gradient--step alignment, and sensitivity to step size and conditioning on a deterministic matrix quadratic.}
+\section{Experiments on Convex Quadratics}\label{app:images_task}
+
+We compare objective values, gradient norms, and update directions on deterministic matrix quadratics. We also measure sensitivity to the learning rate and the condition number.
 
 
 \paragraph{\cx{Quadratic objective and initialization.}}
@@ -255,11 +273,11 @@ F(\mathbf X)=\frac12\|\mathbf A^{1/2}\mathbf X\mathbf B^{1/2}\|_F^2
 L=\lambda_{\max}(\mathbf A)\lambda_{\max}(\mathbf B),
 \qquad \sigma=\lambda_{\min}(\mathbf A)\lambda_{\min}(\mathbf B).
 \]
-\cx{For the conditioning sweep, log-spaced spectra set $L=1$ and $\kappa=L/\sigma$ explicitly. EF21-MuonSign evaluates gradients at the client model $\mathbf W$ and reports metrics at the server model $\mathbf X$.}
+To vary the condition number, we use logarithmically spaced eigenvalues with $L=1$ and $\kappa=L/\sigma$. EF21-MuonSign evaluates gradients at the client model $\mathbf W$ and reports objective and gradient measurements at the server model $\mathbf X$.
 
 
 \paragraph{\cx{Tuning for a fixed objective threshold.}}
-\cx{We tune learning rate, momentum and schedule to minimize the iterations required for $F\le10^{-3}$. Table~\ref{tab:synthetic_tuned} reports the crossing times and full-run minima; Figure~\ref{fig:synthetic_main} shows the trajectories. The separate sweeps below measure constant-step plateaus and dependence on the iteration budget.}
+We select the learning rate, momentum coefficient, and schedule that minimize the number of iterations needed to reach $F\le10^{-3}$. Table~\ref{tab:synthetic_tuned} also reports the minimum objective and gradient norm attained over the full run. Figure~\ref{fig:synthetic_main} shows how these quantities vary over time.
 
 
 \begin{table}[!t]
@@ -292,14 +310,14 @@ Adam           & $85$  & $9.2\cdot10^{-6}$ & $6.5\cdot10^{-4}$ & $(6.8\cdot10^{-
 \label{fig:synthetic_main}
 \end{figure*}
 
-\paragraph{\cx{Gradient--update alignment.}}
-\cx{We record the alignment between the gradient and the direction actually used in the update:}
+\paragraph{Alignment with the gradient.}
+We measure alignment by the cosine of the angle between the gradient and the direction $\mathbf D_t$ used in the update.
 \begin{equation}
 \rho_t=\frac{\langle\nabla F(\mathbf X_t),\mathbf D_t\rangle}
 {\|\nabla F(\mathbf X_t)\|_F\|\mathbf D_t\|_F}.
 \label{eq:alignment}
 \end{equation}
-\cx{Table~\ref{tab:synthetic_alignment} summarizes the trajectories and includes no-momentum references at $\mathbf G=\nabla F(\mathbf X_0)$:} $1$ for SGD, $\|\mathbf G\|_1/(\|\mathbf G\|_F\sqrt{mn})$ for SignSGD, and $\|\mathbf G\|_* /(\|\mathbf G\|_F\sqrt{\operatorname{rank}\mathbf G})$ for exact Muon. \cx{The three sign placements retain positive alignment in these runs.}
+Table~\ref{tab:synthetic_alignment} summarizes the observed alignment. It also gives exact values without momentum at $\mathbf G=\nabla F(\mathbf X_0)$ for SGD ($1$), SignSGD ($\|\mathbf G\|_1/(\|\mathbf G\|_F\sqrt{mn})$), and Muon ($\|\mathbf G\|_*/(\|\mathbf G\|_F\sqrt{\operatorname{rank}\mathbf G})$). SignMuon, MuonUSign, and MuonSign each have positive alignment throughout these runs.
 
 
 \begin{table*}[!t]
@@ -324,12 +342,12 @@ SGD             & ---      & ---     & ---     & ---      & $1$      & $(3.2,\, 
 \label{tab:synthetic_alignment}
 \end{table*}
 
-\paragraph{\cx{Step-size, budget and conditioning sweeps.}}
-\cx{For constant-step runs, we fit the settled Frobenius gradient norm $g_\infty$ against $\eta$. At each horizon $T$, we re-tune $(\eta,\mu,\mathrm{schedule})$ and fit}
+\paragraph{Learning rate, iteration budget, and conditioning.}
+For constant learning rates, we measure the Frobenius gradient norm $g_\infty$ after it has stabilized and fit its dependence on $\eta$. For each iteration budget $T$, we select the learning rate, momentum coefficient, and schedule anew and fit
 \[
 \mathrm{err}(T)\propto T^{-p},\qquad \eta^\star(T)\propto T^{-q}.
 \]
-Here $\mathrm{err}(T)=\min_{t\le T}\|\nabla F(\mathbf X_t)\|^2$. \cx{The norm is} the entrywise $\ell_1$ norm for SignMuon, MuonSign and SignSGD, the nuclear norm for polar-based methods, and the Frobenius norm for SGD and Adam. \cx{Table~\ref{tab:synthetic_dynamics} reports these empirical fits and the largest stable step sizes. Figure~\ref{fig:synthetic_dynamics} also sweeps $\kappa\in[10,10^6]$ at fixed $L=1$, re-tuning at each value.}
+Here $\mathrm{err}(T)=\min_{t\le T}\|\nabla F(\mathbf X_t)\|^2$. We use the entrywise $\ell_1$ norm for SignMuon, MuonSign, and SignSGD, the nuclear norm for methods that use a polar direction or estimate it, and the Frobenius norm for SGD and Adam. Table~\ref{tab:synthetic_dynamics} gives the fitted exponents and the largest stable learning rates. In Figure~\ref{fig:synthetic_dynamics} we also vary $\kappa$ from $10$ to $10^6$ at $L=1$ and tune the parameters at each value.
 
 
 \begin{table*}[!t]
@@ -353,7 +371,7 @@ SGD             & \multicolumn{2}{c}{\emph{no floor}} & $8.97$ & $0.985$ & $-0.1
 Adam            & $1.000$ & $1.000$ & $2.65$ & $0.915$ & $-0.66$ & $0.62$ & $> 100^{\ddagger}$ \\
 \bottomrule
 \end{tabular}
-\caption{\cx{Empirical step-size and budget exponents, with log--log fit $R^2$, and stability edges. For the scaled edge, $s=\sqrt{mn}$ for SignMuon, MuonSign and SignSGD, and $s=\sqrt{r}$ for polar-based methods, where $r=\min(m,n)$. $^\dagger$~SGD reports $\eta_{\max}$. $^\ddagger$~Adam reports the upper search limit for $\eta$, reached without divergence.}}
+\caption{Exponents fitted on logarithmic axes, with $R^2$ and the largest stable learning rate. The latter is multiplied by $s=\sqrt{mn}$ for SignMuon, MuonSign, and SignSGD and by $s=\sqrt{\min(m,n)}$ for methods that use a polar direction or estimate it. The $^\dagger$ marks the unscaled SGD rate. The $^\ddagger$ marks Adam's upper search limit, at which the run remained stable.}
 \label{tab:synthetic_dynamics}
 \end{table*}
 
@@ -365,11 +383,11 @@ Adam            & $1.000$ & $1.000$ & $2.65$ & $0.915$ & $-0.66$ & $0.62$ & $> 1
 \end{figure*}
 
 \paragraph{\cx{Random seeds and tuning grids.}}
-\cx{We use three problem draws (seeds $1337$--$1339$) and initialization seed $42$, with the LMO computed in \texttt{bfloat16}. Error metrics are geometric means across draws; iteration counts are arithmetic means. Learning-rate grids span five decades per step family, with boundary optima flagged. At the largest condition numbers, SGD and SignSGD select the upper momentum-grid value $0.99$. The benchmark records the configuration and run metadata for each measurement.}
+We draw three quadratic problems using seeds $1337$--$1339$ and initialize the iterates with seed $42$. We compute polar factors in \texttt{bfloat16}. We report geometric means for errors and arithmetic means for iteration counts. Each learning-rate grid spans five decades. At the largest condition numbers, the selected momentum for SGD and SignSGD is $0.99$, the largest value tested.
 
 
 \section{\cx{Centralized training results}}\label{app:images_cen}
-Table~\ref{tab:cifar_central} reports the centralized CIFAR-10 results on ResNet-18 in full: the selected $\eta_0$, the final train and test accuracies, the epoch count to the $90\%$ threshold, and the per-epoch cost. Figure~\ref{fig:cifar_results} starts at epoch~$25$, where the methods are a few points apart rather than twenty. Every run uses batch $128$, momentum $0.9$, auxiliary rate $10^{-3}$, and zero weight decay, so that the matrix rule and $\eta_0$ are the only quantities that vary. Figure~\ref{fig:cifar_curves_appendix} gives the accuracy curves from epoch~$3$, Figure~\ref{fig:cifar_train_loss} the training loss, and Figure~\ref{fig:cifar_lr} the learning-rate sweep behind the selection.
+\cx{Table~\ref{tab:cifar_central} reports the selected base rates, train and test accuracy, the first epoch at which test accuracy reaches $90\%$, and the time per epoch. We use batches of $128$ and the common settings in Appendix~\ref{app:repro}. Figure~\ref{fig:cifar_curves_appendix} gives test accuracy from epoch $3$, complementing Figure~\ref{fig:cifar_results}, which starts at epoch $25$. Figure~\ref{fig:cifar_train_loss} shows training loss, and Figure~\ref{fig:cifar_lr} shows the validation sweep.}
 
 \begin{table*}[!t]
 \centering
@@ -405,9 +423,11 @@ Table~\ref{tab:cifar_central} reports the centralized CIFAR-10 results on ResNet
 \label{tab:cifar_central}
 \end{table*}
 
-\paragraph{Selection horizon.} Selection and reporting share the $75$-epoch horizon, so each $\eta_0$ above is the argmax of a validation sweep conducted at the length the table reports. An earlier protocol that selected at $15$ epochs and reported at $75$ was abandoned because the two horizons selected different rates for two of the methods. The selection is not sharply peaked for the sign-after methods: over the rates within a factor of five of its own optimum, SignMuon's validation accuracy varies by $0.13$ points, against $0.65$ for Muon and $3.00$ for SignSGD (Figure~\ref{fig:cifar_lr}).
+\paragraph{Selection horizon and sensitivity.}
+\cx{We selected $\eta_0$ at $75$ epochs because a $15$-epoch sweep selected different rates for two methods. Across the tested rates within a factor of five of each method's selected rate, validation accuracy varies by $0.13$ percentage points for SignMuon, $0.65$ for Muon, and $3.00$ for SignSGD (Figure~\ref{fig:cifar_lr}).}
 
-\paragraph{Weight decay.} The primary table is unregularized, the setting the theorems analyse and the one \citet{mishra2026signmuon}'s sweep selects. Repeating the top three at the same $\eta_0$ with decoupled decay $5\times10^{-4}$ (seed $0$, decay not re-tuned) displaces each by at most $0.34$ points, of the order of the three-seed standard deviation of the undecayed runs, and leaves the three within $0.23$ of one another: Muon $94.46\%$ against $94.12\%$ undecayed at that seed, EF21-SignMuon $94.45\%$ against $94.42\%$, SignMuon $94.23\%$ against $94.43\%$. The ordering within that interval does change, but at a single seed and over so narrow a range it is not a measured effect; what the ablation establishes is that decay introduces no separation where the primary table shows none. Decay is applied decoupled, $\mathbf{X} \mathrel{*}= 1 - \eta\lambda$, so the \textsc{lmo} sees the true gradient; the coupled convention would only rotate the direction, since every step here is scale-invariant.
+\paragraph{Weight decay.}
+\cx{We rerun Muon, EF21-SignMuon, and SignMuon with decoupled weight decay $5\times10^{-4}$, using seed $0$ and the same rates as in Table~\ref{tab:cifar_central}. Test accuracy changes from $94.12\%$ to $94.46\%$ for Muon, from $94.42\%$ to $94.45\%$ for EF21-SignMuon, and from $94.43\%$ to $94.23\%$ for SignMuon. The three methods remain within $0.23$ percentage points in this single-seed ablation. We apply the decay as the separate shrinkage $\mathbf X\gets(1-\eta\lambda)\mathbf X$, so the LMO receives no regularization term.}
 
 \begin{figure*}[!t]
     \centering
@@ -459,9 +479,9 @@ Write $P_{\mathrm{mat}}$ for the number of matrix parameters, $P_{\mathrm{aux}}$
 c_{\mathrm{sign}}=\frac{P_{\mathrm{mat}}+32P_{\mathrm{aux}}}{P},\qquad
 c_{\mathrm{EF21}}=c_{\mathrm{sign}}+\frac{32L}{P}.}
 \]
-\cx{A channel with cost $c$ has a communication reduction of $32/c$ relative to full precision.}
+We report a reduction factor of $32/c$ for a message that uses $c$ bits per parameter.
 
-\cx{SignMuon and SignSGD broadcast the majority vote, MuonSign broadcasts a signed LMO direction, and EF21-MuonSign broadcasts a scaled-sign model residual. MuonUSign, EF21-SignMuon and EF21-MuonUSign broadcast a full-precision model.}
+The server broadcasts the majority vote for SignMuon and SignSGD, the signs of the polar factor for MuonSign, and the signs and scale of the model difference for EF21-MuonSign. It broadcasts the model at full precision for MuonUSign, EF21-SignMuon, and EF21-MuonUSign.
 
 On CNN2, $P_{\mathrm{mat}} = 762{,}560$, $P_{\mathrm{aux}} = 2{,}146$ and $L=3$. \cx{Table~\ref{tab:commacct} gives the costs for the methods in Table~\ref{tab:exp_3}.}
 
@@ -485,20 +505,20 @@ EF21-SignMuon        & $1.0871$ & $32$     & $29.4\times$ & $1.0\times$ \\
 EF21-MuonUSign       & $1.0871$ & $32$     & $29.4\times$ & $1.0\times$ \\
 \bottomrule
 \end{tabular}
-\caption{Communication per client per round on CNN2, under the randomized-zero convention. Bits are per model parameter; reductions are against a $32$-bit baseline.}
+\caption{Bits transmitted per model parameter, per client and round, for CNN2. The reduction factors compare each message with a $32$-bit representation.}
 \label{tab:commacct}
 \end{table}
 
 \section{\cx{Federated training results}}\label{app:results_fed:3}
-\cx{Figure~\ref{fig:exp_3} shows the IID learning curves for Table~\ref{tab:exp_3}, including a full-precision server-side Muon control. Both gradient-side EF21 variants average client estimators before a single server polar step. The heterogeneous comparison varies both feedback placement and aggregation rule across methods.}
+Figure~\ref{fig:exp_3} shows the training curves for the IID partition. It includes a full-precision Muon run in which the server computes one polar factor per round. EF21-MuonSign and EF21-MuonUSign also compute one polar factor at the server, after averaging the client estimates. Table~\ref{tab:fed_master} lists the messages and aggregation rules.
 
-\cx{EF21-SignMuon finishes below SignMuon, with a larger accuracy gap than in centralized training} (Table~\ref{tab:cifar_main}).
+EF21-SignMuon has lower final test accuracy than SignMuon, with a larger difference than in centralized training (Table~\ref{tab:cifar_main}).
 
-\cx{MuonUSign reaches the target accuracy earlier than SignMuon and EF21-SignMuon, but finishes below both. EF21-SignMuon achieves the lowest test cross-entropy, while Muon has the highest final accuracy.}
+MuonUSign reaches $80\%$ test accuracy sooner than SignMuon and EF21-SignMuon but has lower final accuracy than both. EF21-SignMuon has the lowest test cross-entropy, and Muon has the highest final test accuracy.
 \begin{figure*}[!t]
     \centering
     \includegraphics[width=\textwidth]{images/federated_images/fig_federated_main.pdf}
-    \caption{\cx{IID} CIFAR-10 federated learning on CNN2 at $N=11$ clients and batch $192$ per client, every method evaluated on the exact server model $\mathbf{X}_t$.}
+    \caption{CNN2 on the IID partition of CIFAR-10 with $11$ clients and $192$ examples per client per round. We evaluate each method at the server model $\mathbf X_t$.}
     \label{fig:exp_3}
 \end{figure*}
 
@@ -507,7 +527,7 @@ EF21-MuonUSign       & $1.0871$ & $32$     & $29.4\times$ & $1.0\times$ \\
 \begin{codex}
 For both client partitions, each round uses gradients accumulated over three minibatches of up to $64$ examples at each client's current parameters. Client objectives have equal weight. We use CNN2, EMA momentum $0.9$, and the cosine schedules described in Appendix~\ref{app:repro}. Test accuracy for EF21-MuonSign uses the server model $\mathbf{X}$.
 
-On the heterogeneous partition, we transfer the IID-selected rates and repeat the validation search with the same initial grids and boundary extensions (Appendix~\ref{app:repro}). We evaluated $72$ validation trials, including two additional lower rates for MuonSign to bracket its selected rate. Every heterogeneous winner in Table~\ref{tab:fed_tuning} lies in the interior of its search grid. We pair final seeds across methods within each partition. Muon has the same transferred and retuned rate, so those final runs are shared.
+For the Dirichlet partition, we report results with the rates selected on the IID partition and with rates selected anew using the same validation procedure (Appendix~\ref{app:repro}). We ran $72$ validation trials, including two additional lower rates for MuonSign. The selected rate for each optimizer lies inside its grid (Table~\ref{tab:fed_tuning}). We use the same seeds across methods within each partition. Muon selects the same learning rate in both searches, so the two columns report the same runs.
 \end{codex}
 
 \begin{table}[!htb]
@@ -531,7 +551,7 @@ Adam           & $0.001$ & $0.0005$         & --- \\
 \bottomrule
 \end{tabular}
 \end{codex}
-\caption{\cx{Validation-selected learning rates for Table~\ref{tab:exp_3}. The final column gives the mean first round reaching $80\%$ test accuracy on IID clients. All five seeds reach the target for each reported mean. The dash indicates zero seeds reaching the target.}}
+\caption{Learning rates selected by validation for Table~\ref{tab:exp_3}. The last column averages the first round at which each of five runs on the IID partition reaches $80\%$ test accuracy. The dash indicates that none of the runs reached $80\%$.}
 \label{tab:fed_tuning}
 \end{table}
 
@@ -541,35 +561,35 @@ Adam           & $0.001$ & $0.0005$         & --- \\
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=\textwidth]{images/nanogpt/fig_nanogpt_appendix.pdf}
-\caption{NanoGPT, supporting curves. \cx{Training loss is EMA-smoothed and normalized per token; the speedrun clock excludes validation and compilation. EF21-MuonSign training loss is evaluated at} $\mathbf{W}$.}
+\caption{Additional NanoGPT training curves. We report training loss per token, smoothed with an exponential moving average. Training time excludes validation and compilation. The EF21-MuonSign curve evaluates the client model $\mathbf W$.}
 \label{fig:nanogpt_appendix}
 \end{figure*}
 
-\paragraph{Setup.} \cx{We use modded-nanoGPT record~\#40 (2025-10-04), replacing Muon on the hidden matrices and gates. Embeddings, scalar parameters, and the output head retain distributed Adam.} Model: $12$ layers, model dimension $768$, $6$ heads of dimension $128$, vocabulary $50{,}257$; hidden matrices are $768\times3072$. \cx{The merged attention weight} $\mathtt{qkvo\_w}$ is used as four $768\times768$ blocks, and both the LMO and the compressor scale are applied per block. \cx{The} two MLP matrices are the up-projection $\mathtt{c\_fc}$ and the zero-initialized output projection $\mathtt{c\_proj}$, which maps the $3072$-dimensional hidden activation back to the model dimension. Data: FineWeb10B, the $10$B-token sample of FineWeb \citep{penedo2024fineweb}; $262{,}144$ tokens per step, $2330$ steps ($=611$M tokens), validation on the fixed $10{,}485{,}760$-token split.
+\paragraph{Model and data.} We follow modded-nanoGPT record~\#40 (2025-10-04) and replace Muon on the hidden weight matrices and gates. Embeddings, other scalar parameters, and the output head use distributed Adam. The model has $12$ layers, hidden size $768$, six attention heads of dimension $128$, and a vocabulary of $50{,}257$ tokens. We treat the combined attention weight $\mathtt{qkvo\_w}$ as four $768\times768$ matrices and compute the polar factor and compression scale separately for each. In the feed-forward network, $\mathtt{c\_fc}$ projects to $3072$ dimensions, and the zero-initialized $\mathtt{c\_proj}$ projects back to $768$ dimensions. We train on the $10$-billion-token sample of FineWeb \citep{penedo2024fineweb} with $262{,}144$ tokens per step for $2330$ steps, or approximately $611$ million tokens. The fixed validation split contains $10{,}485{,}760$ tokens.
 
-\paragraph{Hyperparameters.} Matrix/gate optimizer: $\eta_0 = 0.06$ (\textsc{lmo} family) or $0.03$ (\textsc{sign} family), per-layer scaled by the unit-gain rule (Appendix~\ref{app:lrscale}); Nesterov momentum $\mu = 0.95$, warmed up linearly from $0.85$ over the first $300$ steps and cooled back to $0.85$ over the last $50$; weight decay $0$; $\eta$ constant then linearly cooled to $0.1\eta_0$ over the final $45\%$ of the $2290$ scheduled iterations, with the $40$-step extension held at that floor; LMO by $5$ Polar-Express iterations. \cx{Distributed Adam:} $\eta = 0.008$, $\beta = (0.65, 0.95)$, $\varepsilon = 10^{-8}$, no weight decay, per-parameter multipliers $75$ on embeddings and $5$ on scalars, stepped every other iteration.
+\paragraph{Hyperparameters.} We set $\eta_0=0.06$ for methods using the polar multiplier and $0.03$ for those using the sign multiplier (Appendix~\ref{app:lrscale}). The base rate remains constant initially and decreases linearly to $0.1\eta_0$ over the last $45\%$ of the $2290$ scheduled iterations. The additional $40$ iterations use that final rate. The Nesterov coefficient rises linearly from $0.85$ to $0.95$ during the first $300$ steps and returns to $0.85$ over the last $50$. We use no weight decay and approximate each polar factor with five Polar-Express iterations. Distributed Adam takes an update every other iteration with $\eta=0.008$, $\beta=(0.65,0.95)$, $\varepsilon=10^{-8}$, and no weight decay. Its learning-rate multipliers are $75$ for embeddings and $5$ for scalars.
 
 \paragraph{\cx{Hardware and timing.}} \cx{Runs use} one $8\times$H100 SXM node ($80$\,GB per GPU), driver $595.71.05$, running PyTorch $2.10.0{+}\mathrm{cu}128$ under Python $3.12.3$, \cx{with} one process per GPU. \cx{Each update uses uncompressed gradients averaged across the eight GPUs.}
 
 \begin{figure}[!t]
 \centering
 \includegraphics[width=0.65\textwidth]{images/nanogpt/fig_nanogpt_diag.pdf}
-\caption{The downlink measurement for EF21-MuonSign, per layer type: the contraction $\alpha(\boldsymbol{\Delta}^{\downarrow})$ and \cx{relative} server/broadcast gap $\|\mathbf{X}_t-\mathbf{W}_t\|_F/\|\mathbf{W}_t\|_F$.}
+\caption{EF21-MuonSign measurements by layer type. We report the contraction factor $\alpha(\boldsymbol\Delta^{\downarrow})$ of the server message and the relative difference $\|\mathbf X_t-\mathbf W_t\|_F/\|\mathbf W_t\|_F$ between the server and client models.}
 \label{fig:nanogpt_diag}
 \end{figure}
 
-\paragraph{Compressor diagnostics.} Table~\ref{tab:nanogpt_diag} reports, per layer type at the final step, the contraction each scaled sign achieves, $\alpha(\boldsymbol{\Delta}) = \|\boldsymbol{\Delta}\|_1^2/(d\|\boldsymbol{\Delta}\|_F^2)$, and the relative estimator lag. \cx{By Lemma~\ref{lem:signcontr}, $1-\alpha(\boldsymbol{\Delta})$ is the fraction of the squared Frobenius residual remaining after compression. The small downlink contraction on} $\mathtt{c\_proj}$ \cx{therefore gives weak residual correction.}
+\paragraph{Compression error.} Table~\ref{tab:nanogpt_diag} reports the contraction factor $\alpha(\boldsymbol\Delta)=\|\boldsymbol\Delta\|_1^2/(d\|\boldsymbol\Delta\|_F^2)$ at the final iteration for each layer type. By Lemma~\ref{lem:signcontr}, $1-\alpha(\boldsymbol\Delta)$ is the fraction of the squared Frobenius error that remains after the correction. On $\mathtt{c\_proj}$, the server's correction removes only a small fraction of the error.
 
-\paragraph{\cx{Server and client models.}} \cx{Figure~\ref{fig:nanogpt_diag} tracks EF21-MuonSign's relative model gap by layer type. The persistent gap is concentrated in the zero-initialized MLP output projections} ($\mathtt{c\_proj}$). \cx{The server model has higher final validation loss than the client model} (Table~\ref{tab:nanogpt}).
+\paragraph{Server and client models.} Figure~\ref{fig:nanogpt_diag} shows that the two EF21-MuonSign models differ most in the zero-initialized output projections $\mathtt{c\_proj}$. At the end of training, the server model has higher validation loss than the client model (Table~\ref{tab:nanogpt}).
 
 \begin{table}[!t]
 \centering\small
 \setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
-& \multicolumn{2}{c}{\textbf{uplink}} & \multicolumn{2}{c}{\textbf{downlink}} \\
+& \multicolumn{2}{c}{\textbf{Client messages}} & \multicolumn{2}{c}{\textbf{Server messages}} \\
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}
-\textbf{Layer type} & $\alpha$ & lag & $\alpha$ & gap \\
+\textbf{Layer type} & $\alpha$ & Rel.\ error & $\alpha$ & Rel.\ difference \\
 \midrule
 \multicolumn{5}{@{}l}{\emph{EF21-SignMuon}} \\
 \quad $\mathtt{qkvo\_w}$ ($\times10$)   & 0.640 & 0.66 & -- & -- \\
@@ -587,27 +607,27 @@ Adam           & $0.001$ & $0.0005$         & --- \\
 \quad $\mathtt{c\_proj}$   & 0.596 & 0.61 & $\mathbf{1.2{\times}10^{-4}}$ & $\mathbf{0.083}$ \\
 \bottomrule
 \end{tabular}
-\caption{Compressor diagnostics at step $2330$, medians over the identical layers of each type. $\alpha$ is the contraction the scaled sign achieves on that round's residual; ``lag'' is $\|\text{target}-\text{estimator}\|_F/\|\text{target}\|_F$; ``gap'' is $\|\mathbf{X}_t-\mathbf{W}_t\|_F/\|\mathbf{W}_t\|_F$.}
+\caption{Compression measurements at step $2330$. We report the median across layers of each type. The relative error of the client estimate is $\|\text{target}-\text{estimate}\|_F/\|\text{target}\|_F$. The relative difference between server and client models is $\|\mathbf X_t-\mathbf W_t\|_F/\|\mathbf W_t\|_F$.}
 \label{tab:nanogpt_diag}
 \end{table}
 
-\section{\cx{Per-layer step sizes: unit-gain normalization}}\label{app:lrscale}
+\section{Learning Rates by Layer}\label{app:lrscale}
 
-\cx{We use $\eta_\ell=\eta_0\lambda_\ell$, with shape-dependent multipliers $\lambda_\ell$ fixed before tuning $\eta_0$. SGD and Adam use a global learning rate.}
+For layer $\ell$, we use $\eta_\ell=\eta_0\lambda_\ell$. We fix $\lambda_\ell$ from the matrix dimensions before tuning the shared base rate $\eta_0$. SGD and Adam use the base rate directly.
 
 
-\subsection{\cx{Derivation of the shape multipliers}}
-\cx{For a layer $\mathbf X\in\mathbb R^{m\times n}$, let $r=\min(m,n)$. The step matrices fall into two families:}
+\subsection{Derivation of the multipliers}
+For an $m\times n$ layer, write $r=\min(m,n)$. We normalize the learning rate using a reference direction $\mathbf P$ that is either a polar factor or a matrix of signs.
 \begin{equation}
 \label{eq:two_families}
-\mathbf P=\mathbf U\mathbf V^\top\ \ (\textsc{lmo}),
+\mathbf P=\mathbf U\mathbf V^\top\ \ \text{(polar factor)},
 \qquad
-\mathbf P\in\{\pm1\}^{m\times n}\ \ (\textsc{sign}).
+\mathbf P\in\{\pm1\}^{m\times n}\ \ \text{(matrix of signs)}.
 \end{equation}
-\cx{The \textsc{lmo} family comprises Muon, MuonUSign, EF21-MuonUSign and EF21-MuonSign; the \textsc{sign} family comprises SignMuon, MuonSign and SignSGD. A polar input of rank $q$ gives $\|\mathbf P\|_F^2=q$; at full rank, $\|\mathbf P\|_F=\sqrt r$. A binary sign matrix has $\|\mathbf P\|_F=\sqrt{mn}$.}
+Muon, MuonUSign, EF21-MuonUSign, and EF21-MuonSign use the polar factor. SignMuon, MuonSign, and SignSGD use the matrix of signs. The polar factor of a rank-$q$ input has $\|\mathbf P\|_F^2=q$. We use the full-rank reference $\|\mathbf P\|_F=\sqrt r$. A matrix of signs has $\|\mathbf P\|_F=\sqrt{mn}$.
 
 
-\cx{For an independent isotropic input, define the RMS gain by}
+For an isotropic random input, we define the root-mean-square (RMS) gain of a matrix $\mathbf A$ by comparing the expected squared RMS of the output and input.
 \begin{equation}
 \label{eq:gain_def}
 \gamma(\mathbf A)^2:=\frac{\mathbb E_{\mathbf u}[\operatorname{rms}(\mathbf A\mathbf u)^2]}{\mathbb E_{\mathbf u}[\operatorname{rms}(\mathbf u)^2]},
@@ -618,7 +638,7 @@ Adam           & $0.001$ & $0.0005$         & --- \\
 \label{eq:gain_identity}
 \gamma(\mathbf A)=\frac{\|\mathbf A\|_F}{\sqrt m}.
 \end{equation}
-\cx{This is the isotropic-input counterpart of operator-norm scaling \citep{yang2023spectral,large2024modular}. Requiring equal per-step gain, $\gamma(\eta_\ell\mathbf P)=\eta_0$, gives}
+This measures average amplification over inputs. An operator norm instead measures the largest possible amplification \citep{yang2023spectral,large2024modular}. To give each layer the same RMS gain per update, we set $\gamma(\eta_\ell\mathbf P)=\eta_0$. This gives
 \begin{equation}
 \label{eq:unit_gain}
 \boxed{\ \eta_\ell=\eta_0\lambda_\ell,\qquad \lambda_\ell=\frac{\sqrt m}{\|\mathbf P\|_F}\ }.
@@ -626,15 +646,15 @@ Adam           & $0.001$ & $0.0005$         & --- \\
 \cx{Substituting the full-rank polar and binary sign norms yields the shape multipliers used in our experiments:}
 \begin{equation}
 \label{eq:unit_gain_closed}
-\lambda_\ell^{\textsc{lmo}}=\sqrt{\max\!\left(1,\tfrac mn\right)},
+\lambda_\ell^{\mathrm{polar}}=\sqrt{\max\!\left(1,\tfrac mn\right)},
 \qquad
-\lambda_\ell^{\textsc{sign}}=\frac1{\sqrt n}.
+\lambda_\ell^{\mathrm{sign}}=\frac1{\sqrt n}.
 \end{equation}
-\cx{For EF21-SignMuon, we apply the \textsc{lmo} multiplier to the error-feedback estimator $\mathbf d_t^{\mathrm{est}}$ of the polar update. The multipliers are known from the layer shapes and require no communication.}
+EF21-SignMuon estimates a polar factor, so we apply the polar multiplier to $\mathbf d_t^{\mathrm{est}}$. All multipliers depend only on the matrix dimensions and require no extra communication.
 
 
 \paragraph{\cx{Relation to other normalizations.}}
-\cx{The polar multiplier matches the reference Muon implementation \citep{jordan2024muon}. The RMS$\to$RMS oracle instead prescribes $\sqrt{m/n}$ (Appendix~\ref{app:prelim}); the two coincide for $m\ge n$. Table~\ref{tab:lrscale} compares these choices with a global rate, $\mu$P scaling \citep{yang2021tuning}, and the Frobenius normalization of \citet{mishra2026signmuon}.}
+For an $m\times n$ matrix, the reference Muon implementation uses the same multiplier $\sqrt{\max(1,m/n)}$ \citep{jordan2024muon}. The oracle for the RMS-to-RMS norm gives $\sqrt{m/n}$ (Appendix~\ref{app:prelim}), which agrees with that multiplier when $m\ge n$. Table~\ref{tab:lrscale} includes global learning rates, $\mu$P scaling \citep{yang2021tuning}, and the Frobenius normalization of \citet{mishra2026signmuon}.
 
 
 \begin{table}[!t]
@@ -642,22 +662,22 @@ Adam           & $0.001$ & $0.0005$         & --- \\
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}llll@{}}
 \toprule
-\textbf{Rule} & \textbf{\textsc{lmo}} & \textbf{\textsc{sign}} & \textbf{Equalizes} \\
+\textbf{Rule} & \textbf{Polar} & \textbf{Signs} & \textbf{Scaling criterion} \\
 \midrule
-global ($a\!=\!0$) & $1$ & $1$ & nothing \\
-RMS$\to$RMS ball & $\sqrt{\tfrac{m}{n}}$ & --- & \textsc{lmo} trust region \\
-Muon default & $\sqrt{\max(1,\tfrac{m}{n})}$ & $1$ & \textsc{lmo} gain \\
-\textbf{unit gain} & $\sqrt{\max(1,\tfrac{m}{n})}$ & $n^{-1/2}$ & per-step gain, both \\
+global ($a\!=\!0$) & $1$ & $1$ & Constant rate \\
+RMS$\to$RMS ball & $\sqrt{\tfrac{m}{n}}$ & --- & Operator-norm radius \\
+Muon default & $\sqrt{\max(1,\tfrac{m}{n})}$ & $1$ & Reference implementation \\
+\textbf{unit gain} & $\sqrt{\max(1,\tfrac{m}{n})}$ & $n^{-1/2}$ & RMS gain per update \\
 $\mu$P ($a\!=\!1$) & $\sqrt{\max(1,\tfrac{m}{n})}$ & $n^{-1}$ & aligned accumulation \\
 \cx{\citet{mishra2026signmuon}} & $r^{-1/2}$ & $(mn)^{-1/2}$ & $\|\mathbf{P}\|_F$ \\
 \bottomrule
 \end{tabular}
-\caption{\cx{Layerwise multipliers for full-rank polar and binary sign steps, with $r=\min(m,n)$. Only the global rate $\eta_0$ is tuned. The RMS$\to$RMS row gives the multiplier induced by that operator-norm ball; the final row equalizes the Frobenius step norm.}}
+\caption{Learning-rate multipliers for full-rank polar factors and matrices of signs, with $r=\min(m,n)$. The RMS-to-RMS row uses that operator norm, and the final row normalizes the Frobenius norm of the reference direction.}
 \label{tab:lrscale}
 \end{table}
 
-\subsection{\cx{Experimental validation of sign scaling}}
-\cx{We fit $\|\mathbf X_t-\mathbf X_0\|_F/\sqrt m\propto t^h$ at a constant learning rate to measure update accumulation. Incoherent and aligned accumulation have reference exponents $h=\tfrac12$ and $h=1$, respectively. The fitted exponents are consistent with incoherent accumulation} (Table~\ref{tab:gain_accumulation}).
+\subsection{Experiments on learning-rate scaling}
+At a constant learning rate, we fit the distance from initialization to a power law $\|\mathbf X_t-\mathbf X_0\|_F/\sqrt m\propto t^h$. The reference exponents are $h=1/2$ for uncorrelated updates and $h=1$ for updates in a fixed direction. The fitted exponents are close to $1/2$ (Table~\ref{tab:gain_accumulation}).
 
 \begin{table}[!t]
 \centering\small
@@ -674,8 +694,8 @@ $h$ & $0.513$ & $0.515$ & $0.490$ & $0.561$ \\
 \end{table}
 
 
-\paragraph{\cx{Normalization ablation.}}
-\cx{For IID federated learning on CNN2, re-tuning the learning rates under each normalization preserves the method ranking} (Table~\ref{tab:rule_ablation}).
+\paragraph{Comparison of scaling rules.}
+On the IID partition, SignMuon, MuonSign, and SignSGD have the same accuracy ranking under all three scaling rules when the rates are selected separately for each rule (Table~\ref{tab:rule_ablation}).
 
 
 \begin{table}[!t]
@@ -737,7 +757,7 @@ $\|\mathbf X_{t+1}\|_F\le(1-\eta_t\lambda_{\mathrm{wd}})\|\mathbf X_t\|_F+\eta_t
 
 \begin{algorithm}[H]
 \algnarrow
-\caption{MuonLMO}
+\caption{Approximation of the polar factor in Muon}
 \label{alg:muon_lmo}
 \begin{algorithmic}[1]
 \Statex \textbf{Input}: tensor $\mathbf{Y}$; Newton-Schulz coefficients $a=3.4445,\,b=4.7750,\,c=2.0315$; iteration count $\mathrm{ns\_steps}$
@@ -891,11 +911,11 @@ $\|\mathbf X_{t+1}\|_F\le(1-\eta_t\lambda_{\mathrm{wd}})\|\mathbf X_t\|_F+\eta_t
 \par\medskip
 
 \paragraph{\cx{Federated methods.}}
-\cx{Table~\ref{tab:fed_master} gives the messages for Algorithms~\ref{alg:fed_workerlmo}--\ref{alg:fed_serverlmo}. The \texttt{exact} downlink broadcasts the full-precision model. EF21-P sends the signs and scale of $\mathbf X_t-\mathbf W_{t-1}$ to update the client model by~\eqref{eq:two_models}. Clients evaluate gradients at their current parameters and take no local parameter steps. CIFAR-10 gradients accumulate three mini-batches of $64$ at fixed weights with frozen BatchNorm statistics (Appendix~\ref{app:repro}). Plain signs are aggregated by majority vote, with ties resolved by a fair coin \citep{bernstein2019signsgdmajority}; EF21 scaled residuals are averaged \citep{gruntkowska2025error}. Communication costs are given in Appendix~\ref{app:commacct}.}
+Table~\ref{tab:fed_master} lists the messages for each method. In Algorithm~\ref{alg:fed_serverlmo}, the \texttt{exact} option sends the full-precision model and \texttt{EF21-P} sends the signs and scale of $\mathbf X_t-\mathbf W_{t-1}$ as in \eqref{eq:two_models}. Clients compute gradients at their current model without taking local optimizer steps. In CIFAR-10, each client accumulates gradients over three minibatches of up to $64$ examples, with BatchNorm statistics held fixed. The server resolves ties in a majority vote at random \citep{bernstein2019signsgdmajority} and averages the scaled corrections for EF21 \citep{gruntkowska2025error}. Appendix~\ref{app:commacct} counts the bits transmitted.
 
 \begin{algorithm}[H]
 \algnarrow
-    \caption{Federated SignMuon / EF21-SignMuon (worker-side LMO)}
+    \caption{Federated SignMuon and EF21-SignMuon with polar factors computed by the clients}
     \label{alg:fed_workerlmo}
     \textbf{Input}: clients $N$; uplink compressor $\mathcal{C}^{\uparrow}\in\{\text{sign},\text{EF21}\}$ (Table~\ref{tab:fed_master})
     \begin{algorithmic}[1]
@@ -928,7 +948,7 @@ $\|\mathbf X_{t+1}\|_F\le(1-\eta_t\lambda_{\mathrm{wd}})\|\mathbf X_t\|_F+\eta_t
 
 \begin{algorithm}[H]
 \algnarrow
-    \caption{Federated MuonUSign / MuonSign / EF21-MuonUSign / EF21-MuonSign (server-side LMO)}
+    \caption{Federated MuonUSign, MuonSign, EF21-MuonUSign, and EF21-MuonSign with polar factors computed by the server}
     \label{alg:fed_serverlmo}
     \textbf{Input}: clients $N$; compressors $\mathcal{C}^{\uparrow}\in\{\text{sign},\text{EF21}\}$, $\mathcal{C}^{\downarrow}\in\{\text{exact},\text{sign},\text{EF21-P}\}$ (Table~\ref{tab:fed_master})
     \begin{algorithmic}[1]

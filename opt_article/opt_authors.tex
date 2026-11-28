@@ -25,9 +25,10 @@
 % print a header, the short title centred above every page but the first.
 \newcommand{\optshorttitle}{Sign Compression for Muon}
 
+% Use one shared title footnote without changing the jmlr author list.
 \optauthor{%
-  \Name{Maria Smirnova} \Email{smirnova.m@miriai.org}\\
-  \Name{Alexey Kravatskiy} \Email{kravatskii.a@miriai.org}\\
+  \Name{Maria Smirnova}\nametag{{\hypersetup{linkcolor=black}\thanks{These authors contributed equally.}}} \Email{smirnova.m@miriai.org}\\
+  \Name{Alexey Kravatskiy}\nametag{\footnotemark[1]} \Email{kravatskii.a@miriai.org}\\
   \addr MIRIAI, Moscow, Russia%
 }
 

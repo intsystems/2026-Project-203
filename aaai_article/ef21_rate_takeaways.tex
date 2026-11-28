@@ -1,13 +1,13 @@
 % Shared finite-time refinements; sources: LongTails/Profiles.lean,
 % AveragedNesterov.lean and Polynomial.lean. Review markup is publication-neutral.
 \begin{codex}
-\subsection{Accuracy, momentum, and worker averaging}\label{app:accuracy_tuning}
+\subsection{Accuracy, momentum, and the number of clients}\label{app:accuracy_tuning}
 
-The next bound separates initialization, averaged noise, and compression
-costs. It gives a momentum choice and a gradient-query budget for any target
-accuracy. Use a common sharp-step scale $\gamma=c\beta$, where $c>0$
-satisfies the envelope condition of Corollary~\ref{cor:smooth} for EMA or
-Theorem~\ref{thm:nesterov_conv} for Nesterov. Write
+We separate the effects of initialization, noise, and compression
+to derive a momentum coefficient and a number of rounds for a given target
+accuracy. Use the common scale $\gamma=c\beta$ in the learning rates
+$\eta_{t,i}=\gamma\|g_{t,i}\|_*$. Choose $c>0$ as in Corollary~\ref{cor:smooth}
+for EMA or Theorem~\ref{thm:nesterov_conv} for Nesterov. Write
 $Q_T=T^{-1}\sum_{t<T}\sum_i\mathbb E\|\nabla_i f(X_t)\|_*^2$.
 
 \begin{proposition}[\textbf{Finite-time smooth bound}]\label{prop:polynomial_rate}

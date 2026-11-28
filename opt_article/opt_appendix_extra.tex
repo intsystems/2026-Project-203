@@ -1,31 +1,38 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%  WHAT THE FIVE-PAGE LIMIT DISPLACED.
+%  MATERIAL MOVED OUT OF THE OPT MAIN TEXT.
 %
-%  make_opt.py splices this in immediately after \section{Appendix}, ahead of
-%  the AAAI appendix's own subsections.  It holds the material opt_body.tex
+%  make_opt.py splices this in immediately after \appendix, ahead of
+%  the shared appendix's sections.  It holds the material opt_body.tex
 %  drops that had no home in the AAAI appendix already, including the
 %  centralized CIFAR-10 and nanoGPT tables.
 %
-%  Prose here is the AAAI body's, moved rather than rewritten, so that the two
-%  editions say the same thing about the same experiment.  Where the AAAI
-%  appendix already covers a topic in more depth the section below points at
-%  it rather than repeating it.
+%  Where the shared appendix covers a topic in more depth, these sections
+%  point to it.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \section{\cx{Related Work}}\label{app:opt:related}
 
-\paragraph{Sign compression.} The sign is the most widely used compressor in this literature \citep{alistarh2017qsgd,horvath2023stochastic,beznosikov2020biased}: one bit per coordinate, no index set or scale sent beside it, and a majority vote of signs that is again a sign, so both directions stay at one bit \citep{bernstein2019signsgdmajority}. Its theory is correspondingly well developed. SignSGD \citep{bernstein2018signsgd} needs growing batches to converge; its bias is otherwise repaired by error feedback \citep{seide20141bit,karimireddy2019efsign}, sharpened into EF21 \citep{richtarik2021ef21}, by momentum \citep{cutkosky2020momentum,sun2023signmomentum}, or by randomizing the sign operator \citep{chen2020median,safaryan2021ssdm,jin2024stosign}.
+\begin{opteditblock}
+\paragraph{Sign compression in SGD.}
+In distributed SignSGD, each worker sends the sign of each stochastic gradient entry in one bit, and the server broadcasts the coordinatewise majority vote \citep{bernstein2018signsgd,bernstein2019signsgdmajority}. \citet{sun2023signmomentum} prove convergence at fixed batch size by taking the sign of momentum. For heterogeneous data, \citet{safaryan2021ssdm} randomize each worker's momentum signs before aggregation. EF-SignSGD adds the previous compression error to the next gradient step before applying scaled sign compression \citep{karimireddy2019efsign}. EF21 maintains a gradient estimate and compresses the difference between the current gradient and that estimate \citep{richtarik2021ef21}.
 
-\paragraph{LMO optimizers.} Muon \citep{jordan2024muon} is the spectral-norm instance of a norm-constrained LMO step \citep{bernstein2024old,pethick2025training}, analysed by \citet{li2025note} and \citet{kovalev2025understanding}, then generalized to arbitrary layer norms by Gluon \citep{riabinin2025gluon}.
+\paragraph{Geometry and convergence of Muon.}
+Muon approximates the polar factor of momentum with Newton--Schulz iterations \citep{jordan2024muon}. \citet{kovalev2025understanding} derives the polar direction from a spectral-norm trust region. Scion chooses the norm by layer \citep{pethick2025training}, and the Gluon framework gives convergence guarantees for layerwise oracles under generalized smoothness \citep{riabinin2025gluon}. \citet{li2025note} give a stationarity bound for stochastic Muon on smooth objectives, including at batch size one. \citet{parshakova2026muondoesconvergeconvex} show that uncompressed Muon can fail to converge on nonsmooth convex Lipschitz objectives.
 
-\paragraph{Compressed and federated Muon.} \citet{gruntkowska2025error} give the error-feedback framework for bidirectionally compressed Muon/Gluon that EF21-MuonUSign and EF21-MuonSign instantiate. Around it: \citet{qian2026communicationefficientgluon} compress Gluon with SARAH-type variance reduction; \citet{takezawa2025fedmuonfederatedlearningbiascorrected} and \citet{zhang2025fedmuon} study federated LMO steps without compression; \citet{ahn2025dion} make the orthonormalization low-rank with error feedback, \citet{gupta2025effective} quantize Muon's optimizer states, \citet{therien2025muloco} quantize the delta of DiLoCo's Muon inner loop \citep{douillard2024diloco} to two bits at next to no loss. \cx{\citet{mishra2026signmuonv2} give conditional bounds based on alignment of the SignMuon vote. Appendix~\ref{app:mishra} applies our ascent example to both versions of their analysis.} Two further methods relate sign descent to Muon differently. \citet{bolatov2026lionmuon} \emph{alternate} spectral and sign steps rather than composing them; \citet{kravatskiy2025kyfannorms} mix the geometries \emph{inside} the oracle, so S-Muon stays an LMO for an explicit norm, with the attendant theory. Our placements put the sign \emph{around} the oracle, where it is a compressor and not a geometry, so the counterexamples bear on neither (Appendix~\ref{app:smuon}).
+\paragraph{SignMuon, LionMuon, and S-Muon.}
+\citet{mishra2026signmuon} independently proposed SignMuon with majority voting on the signs of local polar factors. Appendix~\ref{app:mishra} discusses their revised bounds \citep{mishra2026signmuonv2}. \citet{bolatov2026lionmuon} use the name SignMuon for a method that takes a Muon step every $P$ iterations and uses the sign of a single moving average of gradients in between. Their LionMuon follows the same schedule with Lion's two momentum coefficients, one for the step and one for updating the buffer. S-Muon combines the polar factor and the entrywise sign of momentum in a weighted sum \citep{kravatskiy2025kyfannorms} (Appendix~\ref{app:smuon}).
 
-% \texorpdfstring: a section title is also a PDF bookmark, where a thin space
-% is not a thing hyperref can write.  The page keeps the thin space, the
-% bookmark gets an ordinary one.
-\section{\cx{The \texorpdfstring{Sign\,A}{Sign A} Family}}\label{app:opt:signa}
+\paragraph{Federated Muon.}
+Two methods called FedMuon use full-precision communication. \citet{takezawa2025fedmuonfederatedlearningbiascorrected} correct local momentum for client heterogeneity before computing the polar factor. \citet{zhang2025fedmuon} periodically average both models and momentum across clients. In compressed Gluon, clients evaluate the same minibatch at two consecutive iterates and send the compressed gradient difference between refreshes of the server's estimate \citep{qian2026communicationefficientgluon}.
+Our EF21-MuonUSign and EF21-MuonSign both use the EF21-Muon framework \citep{gruntkowska2025error}. Clients send scaled sign corrections to their momentum estimates, and the server computes the polar factor. EF21-MuonSign also uses the framework's downlink compression to send scaled signs of the difference between the server and client models.
 
-The three placements of \eqref{eq:three_placements} are instances of one iteration, stated here for any optimizer A built on LMO directions. A Sign\,A method initializes $\mathbf{M}_0 = \mathbf{0}$ and at each iteration $t \ge 1$ performs
+\paragraph{Other compression targets in distributed training.}
+Dion reduces communication for sharded weights by computing low-rank factors and retaining the approximation error in momentum \citep{ahn2025dion}. MuLoCo can quantize the model change accumulated over several local Muon steps to two bits per entry \citep{douillard2024diloco,therien2025muloco}. For local memory savings, \citet{gupta2025effective} quantize Muon's optimizer state to eight bits per entry.
+\end{opteditblock}
+
+\section{Momentum and Sign Compression}\label{app:opt:signa}
+
+The methods in \eqref{eq:three_placements} use the same momentum recursion, starting at $\mathbf M_0=\mathbf0$. The display also gives the update obtained by applying the sign to the output of a general linear minimization oracle $A$.
 \begin{equation}
 \label{eq:signa_general}
 \begin{aligned}
@@ -38,7 +45,7 @@ The three placements of \eqref{eq:three_placements} are instances of one iterati
    \qquad \mathbf{X}_{t} = \mathbf{X}_{t-1} - \eta_t \mathbf{s}_t,
 \end{aligned}
 \end{equation}
-with $\mathbf{G}_t = \nabla f(\mathbf{X}_{t-1};\xi_t)$ the stochastic gradient, $\mu \in [0, 1)$ the momentum coefficient and $\operatorname{sign}(0)$ resolved to an independent random $\pm1$. Momentum is in exponential-moving-average form throughout; the heavy-ball form differs by the positive factor $1/(1-\mu)$, which $\operatorname{sign}(\cdot)$ and the LMO both absorb.
+Here $\mathbf G_t=\nabla f(\mathbf X_{t-1};\xi_t)$ is the stochastic gradient and $\mu\in[0,1)$ is the momentum coefficient. The first choice of $\tilde{\mathbf M}_t$ uses the exponential moving average directly. The second is the Nesterov variant. At fixed $\mu$, the heavy-ball convention rescales the momentum by $1/(1-\mu)$, which leaves the signs and polar factors unchanged.
 
 \section{\cx{Federated Learning}}\label{app:opt:fed}
 
@@ -49,24 +56,40 @@ In the federated setting the data are split across clients. The training problem
 \end{equation}
 where $N \ge 1$ is the number of clients and $f_j(\mathbf{X})=\mathbb{E}_{\xi_j\sim\mathcal{D}_j}[f_j(\mathbf{X};\xi_j)]$ is the loss on the data $\mathcal{D}_j$ held by client $j \in [N] := \{1, \dots, N\}$.
 
-\paragraph{Where the oracle runs.} The placement decides this. With the sign \emph{after} it, each client orthogonalizes its own momentum and uploads the sign of the result; the server aggregates by majority vote, as SignSGD does \citep{bernstein2019signsgdmajority}. With the sign \emph{before}, clients upload $\operatorname{sign}(\tilde{\mathbf{M}}_t^{(j)})$; the server votes, then applies a single LMO. Error feedback changes the uplink message rather than where the oracle runs. Its estimator is dense, so the vote argument lapses: the model must be broadcast at full precision unless a second loop compresses it, as EF21-MuonSign does. \cl{SignSGD meets the same obstruction: error feedback is analysed there for a single worker only \citep{karimireddy2019efsign}, and its distributed forms compress the return path with a second loop of their own \citep{tang2019doublesqueeze}.} Appendix~\ref{app:alg} gives all of this in full, with the two templates and the reason each aggregation is forced; Algorithms~\ref{alg:fed_workerlmo}--\ref{alg:fed_serverlmo} are the procedures.
+\paragraph{Computation at the clients and server.} In SignMuon, each client computes a polar factor and sends its signs. The server takes an entrywise majority vote, as in distributed SignSGD \citep{bernstein2019signsgdmajority}. In MuonUSign and MuonSign, the vote is over the signs of the clients' momentum matrices. The server then computes a single polar factor from the vote.
 
-\paragraph{The two models of EF21-MuonSign.} \cx{The server and client models start at $\mathbf W_0=\mathbf X_0$ and follow}
+Error feedback leaves the location of the polar computation unchanged. It sends scaled sign corrections, which the server averages to maintain a real-valued estimate. EF21-MuonUSign broadcasts the new model at full precision. EF21-MuonSign applies a second error-feedback recursion to compress the server's message to the clients. Distributed error feedback for SignSGD also uses a second recursion to compress server messages \citep{karimireddy2019efsign,tang2019doublesqueeze}. Algorithms~\ref{alg:fed_workerlmo}--\ref{alg:fed_serverlmo} give the federated updates.
+
+\begin{opteditblock}
+\paragraph{Server and client updates in EF21-MuonSign.} The server updates its parameters $\mathbf X_t$ in full precision. All clients use the same parameters $\mathbf W_t$, which track $\mathbf X_t$ through compressed corrections. Both start from $\mathbf W_0=\mathbf X_0$ and evolve as follows.
+\end{opteditblock}
 \begin{equation}\label{eq:two_models}
 \begin{aligned}
   \mathbf{X}_{t}&=\mathbf{X}_{t-1}-\eta_t\mathbf{D}_t &&\text{(server model)},\\
   \mathbf{W}_{t}&=\mathbf{W}_{t-1}+\alpha_t^{\downarrow}\operatorname{sign}(\mathbf{X}_{t}-\mathbf{W}_{t-1}) &&\text{\cx{(client model)}},
 \end{aligned}
 \end{equation}
-with $\mathbf{D}_t=-A(\mathbf{g}_{t}^{\mathrm{est}})$ and $\alpha_t^{\downarrow}=\operatorname{mean}|\mathbf{X}_t-\mathbf{W}_{t-1}|$. \cx{The server keeps a copy of $\mathbf W_{t-1}$ and sends the signs and scale of $\mathbf X_t-\mathbf W_{t-1}$. Each client adds the scaled signs to its copy of $\mathbf W_{t-1}$ and computes its next gradient at the resulting $\mathbf W_t$. The stationarity bound concerns $\nabla f(\mathbf X_t)$. Section~\ref{sec:exp_nanogpt} compares the two models in practice.}
+with $\mathbf{D}_t=-A(\mathbf{g}_{t}^{\mathrm{est}})$ and $\alpha_t^{\downarrow}=\operatorname{mean}|\mathbf{X}_t-\mathbf{W}_{t-1}|$. The server uses its copy of $\mathbf W_{t-1}$ to compute the difference it compresses. Each client adds the received correction to obtain $\mathbf W_t$, where it computes its next gradient. The convergence bound evaluates the gradient at $\mathbf X_t$.
 
-Memory is the other cost of error feedback, one model-sized buffer per compressed channel. EF21-MuonUSign holds the gradient estimator on each client. \cx{EF21-MuonSign also stores a copy of the client model $\mathbf W$ on the server.} Only the client-side buffer is a practical constraint: the server is the better-provisioned side.
+EF21-MuonUSign stores an estimate of the momentum on each client. EF21-MuonSign also stores the common client model $\mathbf W$ on the server. Each of these arrays has the same dimensions as the corresponding model parameters.
 
-\cx{Table~\ref{tab:exp_3} reports results for both client partitions. Appendix~\ref{app:results_fed:3} gives the IID learning curves and the selected learning rates.}
+\begin{opteditblock}
+\paragraph{Federated CIFAR-10 experiment.} We train CNN2, a classifier with two convolutional layers, for $2000$ rounds on CIFAR-10 split across $11$ clients. We use an IID partition and a Dirichlet partition ($\alpha=0.1$) with different class proportions across clients. Table~\ref{tab:exp_3} reports test accuracy for both partitions. Appendix~\ref{app:results_fed:3} gives the IID learning curves and the learning rates selected for each partition.
+\end{opteditblock}
 
 \input{../aaai_article/signmuon_ef21_coverage}
 
-\section{\cx{Centralized Learning: the Numbers}}\label{app:opt:cen}
+\section{\cx{Centralized CIFAR-10 Training}}\label{app:opt:cen}
+
+\begin{codex}
+\paragraph{Learning-rate selection and evaluation.}
+We tune $\eta_0$ for each method on a fixed split of $45{,}000$ training and $5{,}000$ validation images. Each trial runs for $75$ epochs with seed $0$. We select the rate with the highest mean validation accuracy over the last five epochs, then train on all $50{,}000$ images with seeds $0$--$2$ and evaluate on the official test set.
+
+\paragraph{Training setup.}
+We train ResNet-18 with batch size $128$, momentum $0.9$, and zero weight decay. For CIFAR-10, the network begins with a $3\times3$ convolution at stride $1$ and omits initial max pooling. Biases, normalization parameters, and the classifier head use AdamW with base rate $10^{-3}$. The compared methods update the remaining parameters. Both learning rates follow cosine schedules.
+
+Appendix~\ref{app:repro} gives the search grid and shared settings. Appendix~\ref{app:images_cen} reports the validation sweep, the full training curves, and the weight-decay ablation.
+\end{codex}
 
 \begin{table}[!ht]
 \centering
@@ -74,7 +97,7 @@ Memory is the other cost of error feedback, one model-sized buffer per compresse
 \renewcommand{\arraystretch}{1.05}
 \begin{tabular}{@{}lccc@{}}
 \toprule
-\textbf{Method} & $\boldsymbol{\eta_0}$ & \textbf{Test acc (\%)} & \textbf{Ep.\ to $\mathbf{90\%}$} \\
+\textbf{Method} & $\boldsymbol{\eta_0}$ & \textbf{Test accuracy (\%)} & \textbf{Epochs to $\mathbf{90\%}$} \\
 \midrule
 SignMuon & $0.02$ & $94.60 \pm 0.15$ & $7.7$ \\
 Muon & $0.1$ & $94.35 \pm 0.27$ & $7.7$ \\
@@ -88,37 +111,39 @@ MuonSign & $0.1$ & $93.31 \pm 0.21$ & $17.7$ \\
 SGD & $0.02$ & $93.04 \pm 0.14$ & $21.3$ \\
 \bottomrule
 \end{tabular}
-\caption{Centralized \cx{training of} ResNet-18 \cx{on} CIFAR-10, $75$ epochs. Test accuracy is the mean $\pm$ s.d.\ over three seeds of the last five epochs; ``Ep.\ to $90\%$'' is the mean epoch at which it first reaches $90\%$.}
+\caption{Centralized ResNet-18 training on CIFAR-10. Test accuracy is averaged over the last five of $75$ epochs, with means and sample standard deviations across three runs. For the last column, we average the first epoch at which each run reaches $90\%$ test accuracy.}
 \label{tab:cifar_main}
 \end{table}
 
+\FloatBarrier
+\section{\optedit{NanoGPT Pretraining}}\label{app:nanogpt}
 
-Table~\ref{tab:cifar_main} gives the numbers behind Figure~\ref{fig:cifar_results}, including the epochs each method takes to reach $90\%$, \cl{which the curves do not show cleanly.} Appendix~\ref{app:images_cen} adds the training loss, the full $75$-epoch curves and the learning-rate sensitivity.
+\optedit{We pretrain a $12$-layer Transformer on FineWeb to compare sign-based optimizers with Muon. Table~\ref{tab:nanogpt} reports validation loss, including separate evaluations of the server and client parameters from the same EF21-MuonSign run.}
 
-\section{\cx{Language Modelling: the Numbers}}\label{app:opt:nanogpt}
-
-\begin{table}[!tb]
+\begin{table}[!htb]
 \centering\footnotesize
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}llccc@{}}
 \toprule
-\textbf{Method} & \textbf{Step} & $\boldsymbol{\eta_0}$ & \textbf{Val.\ loss} & \textbf{Steps to $3.35$} \\
+\textbf{Method} & \textbf{Rate scaling} & $\boldsymbol{\eta_0}$ & \textbf{Validation loss} & \textbf{Steps to $3.35$} \\
 \midrule
-Muon (record \#40)   & \textsc{lmo}  & 0.06 & \textbf{3.2785} & $1.00\times$ \\
-EF21-SignMuon        & \textsc{lmo}  & 0.06 & 3.2860 & $1.02\times$ \\
-SignMuon             & \textsc{sign} & 0.03 & 3.2881 & $1.02\times$ \\
-MuonUSign            & \textsc{lmo}  & 0.06 & 3.2959 & $1.05\times$ \\
-EF21-MuonUSign       & \textsc{lmo}  & 0.06 & 3.3203 & $1.13\times$ \\
-EF21-MuonSign ($\mathbf{W}$) & \textsc{lmo} & 0.06 & 3.3213 & $1.14\times$ \\
-MuonSign             & \textsc{sign} & 0.03 & 3.3249 & $1.14\times$ \\
-SignSGD              & \textsc{sign} & 0.03 & 3.4049 & -- \\
+Muon (record \#40)   & Polar & 0.06 & \textbf{3.2785} & $1.00\times$ \\
+EF21-SignMuon        & Polar & 0.06 & 3.2860 & $1.02\times$ \\
+SignMuon             & Signs & 0.03 & 3.2881 & $1.02\times$ \\
+MuonUSign            & Polar & 0.06 & 3.2959 & $1.05\times$ \\
+EF21-MuonUSign       & Polar & 0.06 & 3.3203 & $1.13\times$ \\
+EF21-MuonSign ($\mathbf{W}$) & Polar & 0.06 & 3.3213 & $1.14\times$ \\
+MuonSign             & Signs & 0.03 & 3.3249 & $1.14\times$ \\
+SignSGD              & Signs & 0.03 & 3.4049 & -- \\
 \midrule
-EF21-MuonSign ($\mathbf{X}$) & \textsc{lmo} & 0.06 & 5.5198 & -- \\
+EF21-MuonSign ($\mathbf{X}$) & Polar & 0.06 & 5.5198 & -- \\
 \bottomrule
 \end{tabular}
-\caption{NanoGPT after $2330$ steps ($611$M tokens), one run per method. ``Steps to $3.35$'' is relative to Muon. The last row is the server model $\mathbf{X}$ of the same run as the $\mathbf{W}$ row.}
+\caption{Validation loss after $2330$ steps ($611$ million tokens), with one run per method. The last column reports the number of steps needed to reach a loss of $3.35$ divided by the corresponding number for Muon. The two EF21-MuonSign rows report the client and server models from the same run.}
 \label{tab:nanogpt}
 \end{table}
 
 
-Table~\ref{tab:nanogpt} gives the numbers behind Figure~\ref{fig:nanogpt}\cl{, where the differences are too small to read off the curves.} Appendix~\ref{app:nanogpt} gives the grouping, the compressor diagnostics and the layer-type localization of the $\mathbf{X}$/$\mathbf{W}$ gap.
+%%% OPT: shared NanoGPT training details and diagnostics
+
+\FloatBarrier
