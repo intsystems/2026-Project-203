@@ -5,11 +5,44 @@
     "2026-Project-203/code/results/nanogpt/steps.csv": "7ccab2cab1843bcc3f5b0b89b749dd68a8efa0c889264a7ee09a4d8d22afbf2c",
     "2026-Project-203/code/results/nanogpt/runs.csv": "64dd42f840d18c875118c5fcd9b534a3e75e0abea4a19cf618965e061bd9459b"
   },
-  "changes": "Append MuonUSign and MuonSign actual recorded trajectories. Existing four methods retained exactly, including original lr/run selection and all numeric strings. No curves synthesized.",
+  "changes": "Append the recorded MuonUSign, MuonSign, EF21-MuonSign, and EF21-SignMuon trajectories. NanoGPT uses the EF21-MuonSign client model. Earlier trajectories and run selections are unchanged. No curves synthesized.",
   "cifar": {
     "source": "article_export/curves.csv within source archive",
     "aggregation": "Pointwise mean \u00b1 sample standard deviation (ddof=1) over three seeds. Table metrics average the last five epochs within each seed first.",
     "methods": {
+      "EF21-SignMuon": {
+        "lr": "0.02",
+        "phase": "final",
+        "seed_count": 3,
+        "seed_ids": [
+          "0",
+          "1",
+          "2"
+        ],
+        "epochs": 75,
+        "plotted_from_epoch": 25,
+        "test_acc_mean_tail5": 94.314,
+        "test_acc_sample_std_tail5": 0.10800000000000409,
+        "table_test_acc_mean": "94.31",
+        "table_test_acc_std": "0.11",
+        "table_epochs_to_90": "9.0"
+      },
+      "EF21-MuonSign": {
+        "lr": "0.005",
+        "phase": "final",
+        "seed_count": 3,
+        "seed_ids": [
+          "0",
+          "1",
+          "2"
+        ],
+        "epochs": 75,
+        "plotted_from_epoch": 25,
+        "test_acc_mean_tail5": 94.03866666666666,
+        "test_acc_sample_std_tail5": 0.09687793006321871,
+        "table_test_acc_mean": "94.04",
+        "table_test_acc_std": "0.10"
+      },
       "EF21-MuonUSign": {
         "lr": "0.05",
         "seed_count": 3,
@@ -106,6 +139,29 @@
     "source": "code/results/nanogpt/steps.csv; canonical run IDs from code/nanogpt/plot_article.py",
     "aggregation": "None; one recorded run per method. Plot joins measured validation checkpoints; no smoothing.",
     "methods": {
+      "EF21-SignMuon": {
+        "run_id": "EF21-SignMuon_lr0.06_bb803ec4",
+        "lr": "0.06",
+        "run_count": 1,
+        "seed_id": null,
+        "seed_id_note": "Seed identifier is not recorded in runs.csv. Exactly one run is plotted.",
+        "validation_loss_column": "val_loss",
+        "final_step": 2330,
+        "final_validation_loss": 3.286,
+        "steps_to_3.35": "1948.6301369863015"
+      },
+      "EF21-MuonSign": {
+        "run_id": "EF21-MuonSign_lr0.06_e6770317",
+        "lr": "0.06",
+        "run_count": 1,
+        "seed_id": null,
+        "seed_id_note": "Seed identifier is not recorded in runs.csv. Exactly one run is plotted.",
+        "evaluated_model": "client W",
+        "validation_loss_column": "val_loss_w",
+        "final_step": 2330,
+        "final_validation_loss": 3.3213,
+        "steps_to_3.35": "2163.5071090047386"
+      },
       "EF21-MuonUSign": {
         "run_id": "EF21-MuonUSign_lr0.06_2717df49",
         "lr": "0.06",

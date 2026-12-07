@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Rebuild the six-method experimental charts for vertical poster v6-pb.
+"""Rebuild the experimental charts for vertical poster v6-pb.
 
 Reads the audited standalone CSV snapshots in assets/ and writes to assets/v6-pb/.
-MuonUSign and MuonSign use the canonical recorded runs; the original four
-methods retain their exact data and run/lr selection. Provenance and summary
+All methods use their archived runs. The NanoGPT EF21-MuonSign curve
+evaluates the client model W. Provenance and summary
 metrics are in experiment_provenance_v6-pb.json. PDF text is at least 20 pt before
 layout scaling and at least 21 pt at .95 * 27.45 cm inclusion width.
 No training or new simulations are run. This script updates experimental charts
-only; generate_counterexamples_v6-pb.py draws the three counterexamples.
+only; generate_counterexamples_v6-pb.py draws the four counterexamples.
 """
 from __future__ import annotations
 
@@ -23,26 +23,23 @@ os.environ.setdefault("MPLCONFIGDIR", "/tmp/signmuon-poster-matplotlib-v6-pb")
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.patches import Rectangle
 from matplotlib.text import Text
 import numpy as np
+
+from poster_plot_styles import METHOD_STYLES
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "assets"
 OUTPUT = DATA / "v6-pb"
 PRINTED_WIDTH_CM = .95 * 27.45
 INK = "#191B18"
-STYLES = {
-    "Muon": (INK, "--"),
-    "SignMuon": ("#593866", "-"),
-    "EF21-MuonUSign": ("#1AA8B5", "-."),
-    "EF21-SignMuon": ("#956FA6", "-"),
-    "MuonUSign": ("#956FA6", (0, (7, 2))),
-    "MuonSign": ("#302035", (0, (6, 2, 1.5, 2))),
-    "SignSGD": ("#B8A5BB", ":"),
-}
-ORDER = ["Muon", "SignMuon", "MuonUSign", "MuonSign", "EF21-MuonUSign", "SignSGD"]
-MARKERS = {"Muon": "o", "SignMuon": "^", "MuonUSign": "v",
-           "MuonSign": "D", "EF21-MuonUSign": "s", "SignSGD": "P"}
+ZOOM_EDGE = "#736A78"
+ORDER = ["Muon", "SignMuon", "MuonUSign", "MuonSign", "EF21-MuonUSign", "SignSGD",
+         "EF21-MuonSign", "EF21-SignMuon"]
+LEGEND_ORDER = ["Muon", "SignMuon", "MuonUSign",
+                "EF21-SignMuon", "EF21-MuonUSign", "EF21-MuonSign",
+                "MuonSign", "SignSGD"]
 REPORT = {}
 
 
@@ -68,10 +65,16 @@ def base(height=4.1):
     return fig, ax
 
 
-def finish(fig, ax, filename, ncol=2, legend_anchor_y=1.015):
-    ax.legend(loc="lower center", bbox_to_anchor=(.5, legend_anchor_y), ncol=ncol,
-              frameon=False, handlelength=2.2, handletextpad=.5,
-              columnspacing=1.2, labelcolor=INK)
+def finish(fig, ax, filename, *, legend_figure_y=None):
+    handles, labels = ax.get_legend_handles_labels()
+    by_label = dict(zip(labels, handles))
+    legend, anchor = ((ax.legend, (.5, 1.015)) if legend_figure_y is None
+                      else (fig.legend, (.5325, legend_figure_y)))
+    legend_spacing = {} if legend_figure_y is None else {"labelspacing": .30, "borderpad": .30}
+    legend([by_label[label] for label in LEGEND_ORDER], LEGEND_ORDER,
+           loc="lower center", bbox_to_anchor=anchor, ncol=3,
+           frameon=False, handlelength=2.2, handletextpad=.5,
+           columnspacing=1.2, labelcolor=INK, **legend_spacing)
     fig.canvas.draw()
     texts = [text for text in fig.findobj(Text)
              if text.get_visible() and text.get_text().strip()]
@@ -113,11 +116,12 @@ def cifar():
         means = np.array([np.mean(epochs[t]) for t in x])
         std = np.array([np.std(epochs[t], ddof=1) for t in x])
         assert all(len(epochs[t]) == 3 for t in x)
-        color, ls = STYLES[name]
+        color, ls, marker = METHOD_STYLES[name]
         ax.fill_between(x, means - std, means + std, color=color, alpha=.08, linewidth=0)
         ax.plot(x, means, color=color, ls=ls,
-                lw=3.1 if name == "EF21-MuonUSign" else 2.6, label=name,
-                marker=MARKERS[name], markevery=(i * 2, 15), markersize=5,
+                lw=3.1 if name.startswith("EF21-") else 2.6, label=name,
+                marker=marker, markevery=(i * 2, 15),
+                markersize=7 if name == "EF21-MuonSign" else 5,
                 markerfacecolor="white", markeredgewidth=1.2)
     ax.set(xlim=(25, 75), ylim=(90, 95.2), xlabel="Epoch", ylabel="Test accuracy (%)")
     ax.set_xticks([25, 35, 45, 55, 65, 75])
@@ -125,36 +129,74 @@ def cifar():
     finish(fig, ax, "cifar_accuracy")
 
 
+def nanogpt_zoom(zoom, series, steps, losses):
+    zoom.set(xlim=steps, ylim=losses)
+    zoom.set_xticks([steps[0], 2000, steps[1]])
+    zoom.set_yticks([3.3, 3.4, 3.5])
+    for spine in zoom.spines.values():
+        spine.set(visible=True, color=ZOOM_EDGE, linewidth=1.0)
+
+    # Stagger markers at measured checkpoints so the nearly identical curves
+    # remain identifiable without shifting or resampling the data.
+    checkpoints = {"Muon": 2000, "SignMuon": 2250, "MuonUSign": 2330,
+                   "MuonSign": 1750, "EF21-MuonUSign": 2000,
+                   "SignSGD": 2000, "EF21-MuonSign": 2250, "EF21-SignMuon": 1750}
+    for name, (x, y) in series.items():
+        color, ls, marker = METHOD_STYLES[name]
+        zoom.plot(x, y, color=color, ls=ls, lw=1.9)
+        mark = x == checkpoints[name]
+        zoom.plot(x[mark], y[mark], ls="none", color=color, marker=marker,
+                  markersize=6.5 if name == "EF21-MuonSign" else 5.2,
+                  markerfacecolor="white", markeredgewidth=1.1, clip_on=False, zorder=4)
+
+
 def nanogpt():
     rows = list(csv.DictReader((DATA / "nanogpt_loss_data.csv").open()))
-    fig, ax = base()
-    # Add 1.60 cm to the printed plotting area at the unchanged 26.0775 cm
-    # inclusion width. Keep text sizes, horizontal geometry, and physical
-    # padding below the axes and between the axes and legend unchanged.
-    extra_plot_height_in = 0.59455
-    width_in, height_in = fig.get_size_inches()
-    position = ax.get_position()
-    axes_height_in = position.height * height_in
-    fig.set_size_inches(width_in, height_in + extra_plot_height_in)
-    ax.set_position([position.x0,
-                     position.y0 * height_in / (height_in + extra_plot_height_in),
-                     position.width,
-                     (axes_height_in + extra_plot_height_in) / (height_in + extra_plot_height_in)])
-    legend_anchor_y = 1 + .015 * axes_height_in / (axes_height_in + extra_plot_height_in)
+    # Solve for square axes, keeping the outer whitespace in physical units.
+    width_in, left, right, wspace = 10, .115, .95, .32
+    plot_height_in = width_in * (right - left) / (2 + wspace)
+    bottom_in = .936
+    top_in = bottom_in + plot_height_in
+    height_in = top_in + .9
+    fig, (ax, zoom) = plt.subplots(1, 2, figsize=(width_in, height_in))
+    fig.subplots_adjust(left=left, right=right, bottom=bottom_in / height_in,
+                        top=top_in / height_in, wspace=wspace)
+    fig.supxlabel("Optimizer step", x=.5325, y=.195 / height_in, fontsize=21, color=INK)
+    for panel in (ax, zoom):
+        panel.grid(axis="y", zorder=0)
+        panel.set_axisbelow(True)
+        panel.tick_params(length=5, width=1.1)
+    zoom_steps = (1750, 2330)
+    zoom_losses = (3.265, 3.525)
+    # As in the article, a matching frame identifies the zoom window without
+    # drawing connectors over the curves.
+    ax.add_patch(Rectangle((zoom_steps[0], zoom_losses[0]), zoom_steps[1] - zoom_steps[0],
+                           zoom_losses[1] - zoom_losses[0], facecolor="#F5F0F5",
+                           edgecolor=ZOOM_EDGE, linewidth=1.0, clip_on=False, zorder=1))
+    # The low-loss curves overlap closely. Give them disjoint marker checkpoints.
+    marker_steps = {"Muon": (500, 1500, 2250), "SignMuon": (250, 1250),
+                    "MuonUSign": (1000, 2000), "EF21-SignMuon": (750, 1750, 2330)}
+    series = {}
     for i, name in enumerate(ORDER):
         pts = [(int(r["step"]), float(r["val_loss"])) for r in rows if r["method"] == name]
         x, y = np.array(pts).T
-        color, ls = STYLES[name]
+        series[name] = (x, y)
+        color, ls, marker = METHOD_STYLES[name]
+        ef21_client = name == "EF21-MuonSign"
+        markevery = (2 if ef21_client else i % 3, 3)
+        if name in marker_steps:
+            markevery = np.flatnonzero(np.isin(x, marker_steps[name])).tolist()
         ax.plot(x, y, color=color, ls=ls,
-                lw=3.1 if name == "EF21-MuonUSign" else 2.6, label=name,
-                marker=MARKERS[name], markevery=(i % 3, 3),
-                markersize=6, markerfacecolor="white", markeredgewidth=1.4)
+                lw=3.1 if name.startswith("EF21-") else 2.6, label=name,
+                marker=marker, markevery=markevery,
+                markersize=8 if ef21_client else 6, markerfacecolor="white", markeredgewidth=1.4)
     # The uninformative initial loss (~10.8) is excluded explicitly from the view.
     # All recorded values remain in the CSV; no smoothing is applied.
-    ax.set(xlim=(250, 2330), ylim=(3.2, 4.75), xlabel="Optimizer step", ylabel="Validation loss")
-    ax.set_xticks([250, 750, 1250, 1750, 2330])
+    ax.set(xlim=(250, 2330), ylim=(3.2, 4.75), ylabel="Validation loss")
+    ax.set_xticks([250, 1000, *zoom_steps])
     ax.set_yticks([3.2, 3.6, 4.0, 4.4])
-    finish(fig, ax, "nanogpt_loss", legend_anchor_y=legend_anchor_y)
+    nanogpt_zoom(zoom, series, zoom_steps, zoom_losses)
+    finish(fig, ax, "nanogpt_loss", legend_figure_y=(top_in + .075) / height_in)
 
 
 def main():

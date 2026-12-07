@@ -1,19 +1,27 @@
 {
-  "description": "Exact deterministic reproduction of the three constructions used by counterexamples_main.pdf.",
+  "description": "Deterministic reproduction of the three objective examples and the appendix stationarity example.",
   "source_sha256": {
     "code/counterexamples/problems.py": "10680410eeeee645fee13989fd5db48f8d65fc4918ae43f1f0d93923b57bce58",
     "code/counterexamples/optimizers.py": "aad4f59c37659bb7825c9ea654a1aa28fe31aef59ef3939394ae3aa88360eb79",
     "code/counterexamples/run_counterexamples.py": "506db1b775e692d7e105750689da6d54e418812e272a4bbbbdfe554c99cf954e",
-    "opt_article/opt_body.tex": "e3edfeac5a622ee075c0df82b14bc895560e2b8bb2b19213cfea87bd6f5ca9d7"
+    "opt_article/opt_body.tex": "e3edfeac5a622ee075c0df82b14bc895560e2b8bb2b19213cfea87bd6f5ca9d7",
+    "research/ef21_signmuon_vanishing_steps.py": "8ad89e638d6c1371cf2c63ef4ef57bd67ca537d083f4e70ffddf025fadbfbf70",
+    "code/counterexamples/plot_ef21_quadratic.py": "9866f4deb352c815895494a5ee2b40d0577d071604c9e5e299b25f65b0219f74",
+    "aaai_article/ef21_signmuon_stationarity_statement.tex": "d35708ad93f75259afbdb4c76714b78621e386035bd0261550d8c969a1d5b630"
   },
   "generator": "generate_counterexamples_v6-pb.py",
   "oracle": "counterexamples.optimizers.muon_lmo: rank-truncated SVD polar; relative tolerance 1e-9; float64",
   "initialization": "All optimizer and EF21 state zero; per-optimizer sign(0) RNG seed 0",
   "momentum": {
     "mu": 0.0,
-    "nesterov": false
+    "nesterov": false,
+    "applies_to": [
+      "a",
+      "b",
+      "c"
+    ]
   },
-  "samples": "60 objective values before steps, t=0,...,59; identical convention to paper runner",
+  "samples": "Panels a-c: 60 objective values, t=0,...,59. Panel d: 121 gradient norms, t=0,...,120.",
   "recorded_model": "Optimizer.track_point(); EF21-MuonSign records server X, gradients use client W",
   "objective_scaling": "Raw objective values; no normalization, smoothing, clipping, or interpolation",
   "panels": {
@@ -53,8 +61,14 @@
         ]
       ],
       "plotted": [
+        "Muon",
         "SignMuon",
-        "Muon"
+        "MuonUSign",
+        "MuonSign",
+        "EF21-MuonUSign",
+        "EF21-MuonSign",
+        "EF21-SignMuon",
+        "SignSGD"
       ]
     },
     "b": {
@@ -105,9 +119,14 @@
         ]
       ],
       "plotted": [
+        "Muon",
+        "SignMuon",
         "MuonUSign",
         "MuonSign",
-        "Muon"
+        "EF21-MuonUSign",
+        "EF21-MuonSign",
+        "EF21-SignMuon",
+        "SignSGD"
       ]
     },
     "c": {
@@ -126,23 +145,69 @@
         "rate": 0.10208333333333333
       },
       "plotted": [
-        "EF21-SignMuon",
         "Muon",
-        "EF21-MuonUSign"
+        "SignMuon",
+        "MuonUSign",
+        "MuonSign",
+        "EF21-MuonUSign",
+        "EF21-MuonSign",
+        "EF21-SignMuon",
+        "SignSGD"
       ]
+    },
+    "d": {
+      "theorem": "4a",
+      "shape": [
+        8,
+        8
+      ],
+      "eta_t": "0.1 / sqrt(t), t >= 1",
+      "objective": "certified smooth convex quadratic from the appendix",
+      "momentum": {
+        "mu": 0.9,
+        "nesterov": true
+      },
+      "metric": "gradient Frobenius norm",
+      "plotted": [
+        "Muon",
+        "SignMuon",
+        "MuonUSign",
+        "MuonSign",
+        "EF21-MuonUSign",
+        "EF21-MuonSign",
+        "EF21-SignMuon",
+        "SignSGD"
+      ],
+      "proved_lower_bound": 1
     }
   },
   "analytic_checks": {
     "a_signmuon_increment": 0.4123106796116505,
     "b_muonusign_and_muonsign_every_increment_positive": true,
-    "c_ef21_signmuon_two_step_increment_after_transient": 0.20416666666666666
+    "c_ef21_signmuon_two_step_increment_after_transient": 0.20416666666666666,
+    "d_ef21_signmuon_gradient_norm_matches_exact_trajectory": true
   },
   "figure": {
     "width_cm": 26.08,
     "height_cm": 19.05,
     "minimum_font_pdf_pt": 21,
-    "layout": "two top panels, one full-width lower panel",
-    "note": "Each panel has its own explicitly labeled y-axis scale."
+    "layout": "two rows of two panels with a common legend",
+    "note": "Objective values in a-c; gradient norms in d. Staggered markers distinguish overlapping trajectories.",
+    "panel_labels": {
+      "a": [
+        "SignMuon diverges"
+      ],
+      "b": [
+        "MuonUSign, MuonSign diverge"
+      ],
+      "c": [
+        "EF21-SignMuon diverges"
+      ],
+      "d": [
+        "EF21-SignMuon nonstationary"
+      ]
+    }
   },
-  "csv_sha256": "f4a52f64ab68c9ee11e046db227a2e4e9ba88cfc4d20eb190d89f12d14683e25"
+  "csv_sha256": "f4a52f64ab68c9ee11e046db227a2e4e9ba88cfc4d20eb190d89f12d14683e25",
+  "stationarity_csv_sha256": "f72891a650d728c8d204bc893d33ec81e3153be1fc52b6be205e320cdec2e27d"
 }
