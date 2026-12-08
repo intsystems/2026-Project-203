@@ -1,0 +1,171 @@
+{
+  "source_sha256": {
+    "48060_SignMuon_MuonSign_and_th_Code And Data Supplement (1)/code/results/article_export.tar.gz": "5a753ecb47dbb547f4eb0bfb3a6bb1a58583657644e37225d6b03677d24e358d",
+    "2026-Project-203/aaai_submission_openreview/evidence/table_cifar.csv": "b656100b03757094d401d5150684cbfe9871ea88c5a3d1832db48014aadb5241",
+    "2026-Project-203/code/results/nanogpt/steps.csv": "7ccab2cab1843bcc3f5b0b89b749dd68a8efa0c889264a7ee09a4d8d22afbf2c",
+    "2026-Project-203/code/results/nanogpt/runs.csv": "64dd42f840d18c875118c5fcd9b534a3e75e0abea4a19cf618965e061bd9459b"
+  },
+  "changes": "Append MuonUSign and MuonSign actual recorded trajectories. Existing four methods retained exactly, including original lr/run selection and all numeric strings. No curves synthesized.",
+  "cifar": {
+    "source": "article_export/curves.csv within source archive",
+    "aggregation": "Pointwise mean \u00b1 sample standard deviation (ddof=1) over three seeds. Table metrics average the last five epochs within each seed first.",
+    "methods": {
+      "EF21-MuonUSign": {
+        "lr": "0.05",
+        "seed_count": 3,
+        "seed_ids": [
+          "0",
+          "1",
+          "2"
+        ],
+        "epochs": 75,
+        "plotted_from_epoch": 25,
+        "test_acc_mean_tail5": 94.14333333333332,
+        "test_acc_sample_std_tail5": 0.06694276162015814,
+        "table_test_acc_mean": "94.14",
+        "table_test_acc_std": "0.07"
+      },
+      "Muon": {
+        "lr": "0.1",
+        "seed_count": 3,
+        "seed_ids": [
+          "0",
+          "1",
+          "2"
+        ],
+        "epochs": 75,
+        "plotted_from_epoch": 25,
+        "test_acc_mean_tail5": 94.34733333333332,
+        "test_acc_sample_std_tail5": 0.27074218979193715,
+        "table_test_acc_mean": "94.35",
+        "table_test_acc_std": "0.27"
+      },
+      "MuonSign": {
+        "lr": "0.1",
+        "seed_count": 3,
+        "seed_ids": [
+          "0",
+          "1",
+          "2"
+        ],
+        "epochs": 75,
+        "plotted_from_epoch": 25,
+        "test_acc_mean_tail5": 93.30866666666667,
+        "test_acc_sample_std_tail5": 0.20647840887931243,
+        "table_test_acc_mean": "93.31",
+        "table_test_acc_std": "0.21"
+      },
+      "MuonUSign": {
+        "lr": "0.02",
+        "seed_count": 3,
+        "seed_ids": [
+          "0",
+          "1",
+          "2"
+        ],
+        "epochs": 75,
+        "plotted_from_epoch": 25,
+        "test_acc_mean_tail5": 93.98200000000001,
+        "test_acc_sample_std_tail5": 0.1185411321018887,
+        "table_test_acc_mean": "93.98",
+        "table_test_acc_std": "0.12"
+      },
+      "SignMuon": {
+        "lr": "0.02",
+        "seed_count": 3,
+        "seed_ids": [
+          "0",
+          "1",
+          "2"
+        ],
+        "epochs": 75,
+        "plotted_from_epoch": 25,
+        "test_acc_mean_tail5": 94.59733333333334,
+        "test_acc_sample_std_tail5": 0.14533180427330078,
+        "table_test_acc_mean": "94.6",
+        "table_test_acc_std": "0.15"
+      },
+      "SignSGD": {
+        "lr": "0.002",
+        "seed_count": 3,
+        "seed_ids": [
+          "0",
+          "1",
+          "2"
+        ],
+        "epochs": 75,
+        "plotted_from_epoch": 25,
+        "test_acc_mean_tail5": 93.372,
+        "test_acc_sample_std_tail5": 0.2607374158037136,
+        "table_test_acc_mean": "93.37",
+        "table_test_acc_std": "0.26"
+      }
+    }
+  },
+  "nanogpt": {
+    "source": "code/results/nanogpt/steps.csv; canonical run IDs from code/nanogpt/plot_article.py",
+    "aggregation": "None; one recorded run per method. Plot joins measured validation checkpoints; no smoothing.",
+    "methods": {
+      "EF21-MuonUSign": {
+        "run_id": "EF21-MuonUSign_lr0.06_2717df49",
+        "lr": "0.06",
+        "run_count": 1,
+        "seed_id": null,
+        "seed_id_note": "Seed identifier is not recorded in runs.csv. Exactly one run is plotted.",
+        "final_step": 2330,
+        "final_validation_loss": 3.3203,
+        "steps_to_3.35": "2157.1428571428564"
+      },
+      "Muon": {
+        "run_id": "Muon_lr0.06_5db64adc",
+        "lr": "0.06",
+        "run_count": 1,
+        "seed_id": null,
+        "seed_id_note": "Seed identifier is not recorded in runs.csv. Exactly one run is plotted.",
+        "final_step": 2330,
+        "final_validation_loss": 3.2785,
+        "steps_to_3.35": "1903.0303030303028"
+      },
+      "MuonSign": {
+        "run_id": "MuonSign_lr0.03_8ae069a3",
+        "lr": "0.03",
+        "run_count": 1,
+        "seed_id": null,
+        "seed_id_note": "Seed identifier is not recorded in runs.csv. Exactly one run is plotted.",
+        "final_step": 2330,
+        "final_validation_loss": 3.3249,
+        "steps_to_3.35": "2175.2450980392155"
+      },
+      "MuonUSign": {
+        "run_id": "MuonUSign_lr0.06_d9721bde",
+        "lr": "0.06",
+        "run_count": 1,
+        "seed_id": null,
+        "seed_id_note": "Seed identifier is not recorded in runs.csv. Exactly one run is plotted.",
+        "final_step": 2330,
+        "final_validation_loss": 3.2959,
+        "steps_to_3.35": "1989.5626242544731"
+      },
+      "SignMuon": {
+        "run_id": "SignMuon_lr0.03_19f64fe1",
+        "lr": "0.03",
+        "run_count": 1,
+        "seed_id": null,
+        "seed_id_note": "Seed identifier is not recorded in runs.csv. Exactly one run is plotted.",
+        "final_step": 2330,
+        "final_validation_loss": 3.2881,
+        "steps_to_3.35": "1941.8367346938771"
+      },
+      "SignSGD": {
+        "run_id": "SignSGD_lr0.03_1f0db2d4",
+        "lr": "0.03",
+        "run_count": 1,
+        "seed_id": null,
+        "seed_id_note": "Seed identifier is not recorded in runs.csv. Exactly one run is plotted.",
+        "final_step": 2330,
+        "final_validation_loss": 3.4049,
+        "steps_to_3.35": ""
+      }
+    }
+  }
+}

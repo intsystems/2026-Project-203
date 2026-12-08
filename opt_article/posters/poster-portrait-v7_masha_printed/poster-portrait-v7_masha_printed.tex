@@ -1,0 +1,82 @@
+\documentclass{article}
+\usepackage[paperwidth=59.4cm,paperheight=84.1cm,margin=0cm]{geometry}
+\input{poster-style-v7_masha_printed}
+\input{poster-content-v7_masha_printed}
+\usetikzlibrary{calc}
+\newcommand{\ColWidth}{27.45}
+\newcommand{\BodyTop}{11.7}
+\newcommand{\BodyHeight}{69.5}
+\newcommand{\HeaderRight}{57.8}
+\newcommand{\PosterSmile}{%
+  \tikz[baseline=.14em,x=1em,y=1em]{%
+    \draw[plum,line width=.9pt] (.42,.42) circle[radius=.38];
+    \fill[plum] (.29,.53) circle[radius=.035];
+    \fill[plum] (.55,.53) circle[radius=.035];
+    \draw[plum,line width=.9pt,line cap=round]
+      (.22,.35) .. controls (.31,.17) and (.53,.17) .. (.62,.35);
+  }}
+\newsavebox{\AttendanceLine}
+\begin{document}
+\sbox{\AttendanceLine}{\sffamily\bfseries\itshape\sz{26}{32}\color{ink}%
+  We're unable to attend in person. Please email us with questions
+  -- we'd love to discuss our work!\hspace{.3em}\PosterSmile}
+\typeout{ATTENDANCE LINE WIDTH: \the\wd\AttendanceLine; LIMIT: 56.2cm}
+\ifdim\wd\AttendanceLine>56.2cm
+  \PackageError{signmuon-poster}{Attendance line exceeds the header width}{Keep the author-size text within the header.}
+\fi
+\AddToShipoutPictureFG*{\AtPageUpperLeft{%
+\begin{tikzpicture}[overlay,x=1cm,y=-1cm,text=ink]
+% Maria's purple/blue design, with the current v6-pb paper and contact links.
+\fill[plum] (0,0) rectangle (59.4,.8);
+\fill[lightlavender] (0,.8) rectangle (59.4,11.35);
+\fill[plum] (0,83.35) rectangle (59.4,84.1);
+
+\place{1.6}{1.9}{43.0}{\rmfamily\bfseries\sz{78}{84}\color{plum}Sign compression for Muon:}
+\place{1.6}{5.4}{45.5}{\rmfamily\bfseries\sz{50.5}{54}\color{plum}%
+  \mbox{\spaceskip=.18em\relax
+    SignMuon, MuonSign, and the Limits of Error Feedback}}
+\place{1.6}{8.3}{42.0}{\sffamily\mdseries\sz{26}{32}\color{ink}Maria Smirnova, \, Alexey Kravatskiy \, / \, MIRIAI, Moscow, Russia}
+\node[anchor=north west,inner sep=0pt,outer sep=0pt] (attendance)
+  at (1.6,9.9) {\usebox{\AttendanceLine}};
+
+\node[anchor=north east,inner sep=0pt,outer sep=0pt] (neurips-logo)
+  at (\HeaderRight,1.5)
+  {\includegraphics[width=8.4cm]{assets/neurips-logo.pdf}};
+
+\coordinate (qr-right) at ({\HeaderRight+0.3},0);
+\coordinate (email-right) at ({\HeaderRight-2.7},0);
+\coordinate (header-right) at (\HeaderRight,0);
+% Compensate for the QR PDF's quiet zone when aligning its visible edge.
+\node[anchor=south east,inner sep=0pt,outer sep=0pt,yshift=-.28cm] (contact-qr)
+  at (qr-right |- attendance.south)
+  {\href{https://openreview.net/forum?id=AH3QAPtL1Y}
+    {\includegraphics[width=2.8cm]{assets/code-qr.pdf}}};
+
+\node[anchor=south east,inner sep=0pt,outer sep=0pt,yshift=1.1cm]
+  at (email-right |- attendance.south)
+  {\sffamily\mdseries\sz{20}{25}\color{ink}
+    \href{mailto:smirnova.m@miriai.org}{smirnova.m@miriai.org}};
+
+\node[anchor=south east,inner sep=0pt,outer sep=0pt]
+  at (email-right |- attendance.south)
+  {\sffamily\mdseries\sz{20}{25}\color{ink}
+    \href{mailto:kravatskii.a@miriai.org}{kravatskii.a@miriai.org}};
+
+\coordinate (qr-ink-top) at ([yshift=-.28cm]contact-qr.north);
+% \coordinate (workshop-mid) at ($(neurips-logo.south)!0.5!(qr-ink-top)$);
+\coordinate (workshop-mid) at ($(neurips-logo.south)+(0,1.0)$);
+\node[anchor=east,inner sep=0pt,outer sep=0pt]
+  at (header-right |- workshop-mid)
+  {\rmfamily\bfseries\sz{26}{25}\color{plum}OPT \(\boldsymbol{\cdot}\) 2026};
+
+\postercolumn{1.6}{\BodyHeight}{\Introduction\blockgap\ProblemMethods\blockgap
+  \EFAlgorithm\blockgap\Theory}
+\postercolumn{30.35}{\BodyHeight}{\blocktitle{Experiments \& results}
+  \CentralExperiment\experimentgap\FederatedExperiment\experimentgap\NanoExperiment
+  \blockgap\Guarantee\blockgap\Conclusions}
+
+\draw[lavender,line width=1pt] (1.6,82.05) -- (57.8,82.05);
+\place{1.6}{82.38}{56.2}{\bodyfont\sz{20}{24.5}\spaceskip=4pt\relax\noindent\hbox to \linewidth{\References}}
+
+\end{tikzpicture}}}
+\null\end{document}

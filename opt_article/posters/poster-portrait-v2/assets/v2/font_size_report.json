@@ -1,0 +1,35 @@
+{
+  "cifar_accuracy": {
+    "pdf_width_pt": 678.616,
+    "pdf_height_pt": 279.974,
+    "aspect_ratio": 2.4238536435526155,
+    "source_minimum_font_pt": 20.0,
+    "printed_width_cm": 26.0,
+    "printed_height_cm": 10.726720265953057,
+    "printed_minimum_font_pt": 21.720910618545627,
+    "printed_minimum_font_px_at_96dpi": 28.961214158060834,
+    "text_color": "#191B18"
+  },
+  "nanogpt_loss": {
+    "pdf_width_pt": 697.694,
+    "pdf_height_pt": 279.974,
+    "aspect_ratio": 2.4919956853136362,
+    "source_minimum_font_pt": 20.0,
+    "printed_width_cm": 26.0,
+    "printed_height_cm": 10.433404902435738,
+    "printed_minimum_font_pt": 21.126966091603137,
+    "printed_minimum_font_px_at_96dpi": 28.169288122137516,
+    "text_color": "#191B18"
+  },
+  "ef21_counterexample": {
+    "pdf_width_pt": 684.976,
+    "pdf_height_pt": 310.12,
+    "aspect_ratio": 2.208745001934735,
+    "source_minimum_font_pt": 20.0,
+    "printed_width_cm": 26.0,
+    "printed_height_cm": 11.771390530471141,
+    "printed_minimum_font_pt": 21.51923203194705,
+    "printed_minimum_font_px_at_96dpi": 28.692309375929398,
+    "text_color": "#191B18"
+  }
+}

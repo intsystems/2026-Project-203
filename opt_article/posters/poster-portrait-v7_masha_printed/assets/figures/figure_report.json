@@ -1,0 +1,80 @@
+{
+  "counterexamples": {
+    "printed_width_cm": 27.45,
+    "printed_height_cm": 23.0,
+    "minimum_font_pdf_pt": 21.0,
+    "minimum_font_px_at_96dpi": 28.0,
+    "methods": {
+      "a": [
+        "Muon",
+        "SignMuon",
+        "MuonUSign",
+        "MuonSign"
+      ],
+      "b": [
+        "Muon",
+        "SignMuon",
+        "MuonUSign",
+        "MuonSign"
+      ],
+      "c": [
+        "Muon",
+        "SignMuon",
+        "MuonSign",
+        "EF21-SignMuon",
+        "EF21-MuonUSign"
+      ],
+      "d": [
+        "Muon",
+        "SignMuon",
+        "MuonSign",
+        "EF21-SignMuon",
+        "EF21-MuonUSign",
+        "EF21-MuonSign"
+      ]
+    }
+  },
+  "nanogpt_loss": {
+    "printed_width_cm": 26.077499999999993,
+    "printed_height_cm": 14.0,
+    "minimum_font_pdf_pt": 21.0,
+    "minimum_font_px_at_96dpi": 28.0,
+    "methods": [
+      "Muon",
+      "SignMuon",
+      "MuonUSign",
+      "MuonSign",
+      "EF21-MuonUSign",
+      "EF21-MuonSign",
+      "EF21-SignMuon",
+      "SignSGD"
+    ],
+    "zoom": {
+      "xlim": [
+        2250,
+        2330
+      ],
+      "ylim": [
+        3.275,
+        3.425
+      ],
+      "width_cm": 8.8603875,
+      "height_cm": 3.4020000000000006
+    }
+  },
+  "palette": {
+    "Muon": "#191B18",
+    "SignMuon": "#593866",
+    "MuonUSign": "#956FA6",
+    "MuonSign": "#302035",
+    "EF21-MuonUSign": "#18A8B5",
+    "EF21-MuonSign": "#35466D",
+    "EF21-SignMuon": "#B54268",
+    "SignSGD": "#484848"
+  },
+  "source_sha256": {
+    "counterexamples_v6-pb_data.csv": "f4a52f64ab68c9ee11e046db227a2e4e9ba88cfc4d20eb190d89f12d14683e25",
+    "nanogpt_loss_data.csv": "cd64ab10683679c1fdd99b9c731ba4c7787db5685a2871fe89af46369c1387f7",
+    "counterexamples_v6-pb_stationarity.csv": "f718336dde05e3213cca3075052473c1051176c8d8564e81e4725ecdf9760db7"
+  }
+}

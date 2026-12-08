@@ -1,0 +1,53 @@
+{
+  "source_files": {
+    "48060_SignMuon_MuonSign_and_th_Code And Data Supplement (1)/code/results/article_export.tar.gz": "5a753ecb47dbb547f4eb0bfb3a6bb1a58583657644e37225d6b03677d24e358d",
+    "2026-Project-203/aaai_submission_openreview/evidence/table_cifar.csv": "b656100b03757094d401d5150684cbfe9871ea88c5a3d1832db48014aadb5241",
+    "2026-Project-203/code/results/nanogpt/steps.csv": "7ccab2cab1843bcc3f5b0b89b749dd68a8efa0c889264a7ee09a4d8d22afbf2c",
+    "2026-Project-203/code/counterexamples/optimizers.py": "aad4f59c37659bb7825c9ea654a1aa28fe31aef59ef3939394ae3aa88360eb79",
+    "2026-Project-203/code/counterexamples/problems.py": "10680410eeeee645fee13989fd5db48f8d65fc4918ae43f1f0d93923b57bce58"
+  },
+  "figures": {
+    "cifar_accuracy": {
+      "source": "article_export/curves.csv inside source archive",
+      "selection": "final runs, reported rate per method; Muon .1, SignMuon .02, EF21-MuonUSign .05, SignSGD .002; all 3 seeds",
+      "aggregation": "pointwise mean and sample standard deviation, ddof=1",
+      "view": "epochs 25\u201375; test accuracy (%)",
+      "verification": "archive summary rows match current aaai_submission_openreview/evidence/table_cifar.csv exactly"
+    },
+    "nanogpt_loss": {
+      "source": "code/results/nanogpt/steps.csv",
+      "selection": "Canonical runs in generate_assets.py; four methods; no smoothing",
+      "view": "optimizer steps 250\u20132330; initial step 0 excluded from view",
+      "caveat": "one run per method; no uncertainty estimate"
+    },
+    "ef21_counterexample": {
+      "source": "code/counterexamples/problems.py ef21_signmuon_counterexample; code/counterexamples/optimizers.py OPTIMIZERS",
+      "parameters": {
+        "eta": 1,
+        "mu": 0,
+        "nesterov": false,
+        "shape": [
+          2,
+          2
+        ],
+        "steps": 60,
+        "oracle": "exact rank-truncated SVD",
+        "sign_seed": 0
+      },
+      "verification": "EF21-SignMuon f(X[t+2])-f(X[t]) = 49/240 from t=3, asserted to 1e-10",
+      "caveat": "normalized construction; the smoothness constant is not normalized to L=1"
+    }
+  },
+  "style": {
+    "width_inches": 10,
+    "height_inches": {
+      "cifar_accuracy": 3.6,
+      "nanogpt_loss": 3.6,
+      "ef21_counterexample": 4.35
+    },
+    "labels_pt": 20,
+    "tick_labels_pt": 18,
+    "legend_pt": 17,
+    "export": "Vector PDF; tight bounding box, pad 0.025 inches. Source canvas is 10 inches wide; poster embeds at 0.91 column width."
+  }
+}
