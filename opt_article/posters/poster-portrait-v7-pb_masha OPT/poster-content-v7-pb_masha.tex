@@ -1,0 +1,179 @@
+% Content follows opt_body.tex and opt_appendix_extra.tex (OPT camera-ready),
+% not the earlier slides/Poster_SignMuon version. Numerical tables are copied
+% from the manuscript; curves are generated from archived experiment data.
+\newcommand{\Introduction}{%
+  \blocktitle{Introduction}
+  SignSGD sends gradient signs. Signum adds momentum and matches Adam on
+  ImageNet~[2]. Muon reaches the target loss faster than AdamW in pretraining
+  benchmarks~[1], but its dense updates are costly to communicate.
+  \emphbox{\raggedright\textbf{Research question.} How can we apply sign 
+  compression to Muon while retaining its \mbox{optimization} performance?} 
+}
+\newcommand{\ProblemMethods}{%
+  \blocktitle{Problem \& methods}
+  Minimize the mean client loss $f(X)=\frac1K\sum_{j=1}^K f_j(X)$.
+  For one client and layer, $G_t$ is a stochastic gradient and $M_t$ its momentum:
+  \[
+    M_t=\mu M_{t-1}+(1-\mu)G_t,\qquad X_t=X_{t-1}-\eta_t s_t.
+  \]
+  $\Ppolar$: polar factor, $\Ssign$: entrywise sign. Uplink signs use majority vote.
+  \par\vspace{.18cm}
+  {\renewcommand{\arraystretch}{1.12}\setlength{\tabcolsep}{0pt}
+  \begin{tabular}{@{}p{.28\linewidth}>{\centering\arraybackslash}p{.44\linewidth}
+    @{\hspace{.06\linewidth}}>{\raggedright\arraybackslash}p{.22\linewidth}@{}}
+  \toprule
+  \textbf{Method} & \textbf{Direction $s_t$} & \textbf{Sign placement}\\
+  \midrule
+  Muon & $\Ppolar(M_t)$ & none\\
+  SignMuon & $\Ssign(\Ppolar(M_t))$ & after polar\\
+  MuonUSign & $\Ppolar(\Ssign(M_t))$ & before polar\\
+  MuonSign & $\Ssign(\Ppolar(\Ssign(M_t)))$ & before and after\\
+  \bottomrule
+  \end{tabular}}
+}
+\newcommand{\EFAlgorithm}{%
+  \blocktitle{Error feedback with EF21}
+  To track a target $Y_t$, EF21 sends a scaled sign of its residual~[3,4].
+  \[
+    \Qcomp(R)=\operatorname{mean}(|R|)\,\Ssign(R),\qquad
+    \widehat Y_t=\widehat Y_{t-1}+\Qcomp(Y_t-\widehat Y_{t-1}).
+  \]
+  \par\noindent
+  {\renewcommand{\arraystretch}{1.12}\setlength{\tabcolsep}{0pt}%
+  \begin{tabular}{@{}p{.28\linewidth}>{\centering\arraybackslash}p{.44\linewidth}
+    @{\hspace{.06\linewidth}}>{\raggedright\arraybackslash}p{.22\linewidth}@{}}
+  \toprule
+  \textbf{Method} & \textbf{Uplink target $Y_t$} & \textbf{Direction $s_t$}\\
+  \midrule
+  EF21-SignMuon  & $D_t=\Ppolar(M_t)$ & $\widehat D_t$\\
+  EF21-MuonUSign & Momentum $M_t$ & $\Ppolar(\widehat M_t)$\\
+  EF21-MuonSign  & Momentum $M_t$ & $\Ppolar(\widehat M_t)$\\
+  \bottomrule
+  \end{tabular}}
+  \par\vspace{.50cm}
+  Only EF21-MuonSign compresses the downlink: $W_t=W_{t-1}+\Qcomp(X_t-W_{t-1})$.
+  Clients compute gradients at $W_t$. Each residual sends one sign per entry
+  and one scale per matrix. The server averages uplink estimates.
+}
+\newcommand{\Guarantee}{%
+  \blocktitle{Convergence guarantee}
+  EF21-MuonUSign and EF21-MuonSign attain, over $N$ layers,
+  \emphbox{\centering
+  $\displaystyle\frac1T\sum_{t<T}\sum_{i=1}^N\E\|\nabla_i f(X_t)\|_*^2
+      =\mathcal O(T^{-1/2}).$}
+  \par\vspace{.2cm}
+  \captiontext{\rightskip=0pt plus 2em\relax
+  The theorem assumes a lower-bounded, layer-separable smooth objective,
+  independent unbiased gradients with bounded variance, and exact polar factors.
+  Momentum and $\gamma$ in $\eta_{t,i}=\gamma\|g_{t,i}\|_*$ are chosen for $T$ rounds;
+  $g_{t,i}$ estimates momentum. EF21-MuonSign retains this rate at client
+  iterates $W_t$ for $\gamma$ up to half the server bound.}
+}
+\newcommand{\Theory}{%
+  \blocktitle{Theoretical results}
+  \firstsubhead{1. SignMuon, MuonUSign, and MuonSign ascend}
+  On our linear counterexamples $f(X)=\langle G,X\rangle$:
+  \[
+    f(X_t)-f(X_{t-1})=-\eta_t\langle G,s(G)\rangle>0.
+  \]
+  Counterexamples of size $4\!\times\!4$ (SignMuon) and $5\!\times\!5$
+  (MuonUSign, MuonSign) give ascent for every $\eta_t>0$ and $0\leq\mu<1$,
+  with EMA or Nesterov momentum.
+  \subhead{2. EF21-SignMuon: divergence and nonstationarity}
+  For any fixed $0\leq\mu<1$, EF21-SignMuon has smooth, bounded-below
+  counterexamples: divergence for any constant step size;
+  $\|\nabla f(X_t)\|_F\geq1$ at every iterate on a convex objective
+  for any steps strictly decreasing to zero.
+  \par\vspace{.60cm}
+  \centerline{\includegraphics[width=\linewidth]{assets/figures/counterexamples.pdf}}
+  \captiontext{Selected methods with exact polar updates. (a) $\eta=0.001$, (b) $\eta=0.005$,
+  (c) $\eta=1$ (all with $\mu=0$).
+  (d) Nesterov $\mu=0.9$, $\eta_t=0.1/\sqrt{t}$.}
+
+}
+\newcommand{\CentralExperiment}{%
+  \firstsubhead{Image classification \textbar\ CIFAR-10}
+  \captiontext{ResNet-18, 75 epochs, 3 seeds, tuned base learning rates.}
+  \par\vspace{.25cm}
+  % OPT appendix (tab:cifar_main): last-five accuracy and first epoch at 90%.
+  {\bodyfont\renewcommand{\arraystretch}{1.15}\setlength{\tabcolsep}{0pt}
+  \begin{tabular}{@{}p{.28\linewidth}>{\centering\arraybackslash}p{.44\linewidth}
+    @{\hspace{.06\linewidth}}>{\centering\arraybackslash}p{.22\linewidth}@{}}
+  \toprule
+  \textbf{Method} & \textbf{Test accuracy (\%)} & \textbf{Epochs to 90\%}\\
+  \midrule
+  SignMuon & $94.60\pm0.15$ & $7.7$\\
+  Muon & $94.35\pm0.27$ & $7.7$\\
+  EF21-SignMuon & $94.31\pm0.11$ & $9.0$\\
+  EF21-MuonUSign & $94.14\pm0.07$ & $10.3$\\
+  EF21-MuonSign & $94.04\pm0.10$ & $11.0$\\
+  MuonUSign & $93.98\pm0.12$ & $10.3$\\
+  SignSGD & $93.37\pm0.26$ & $19.0$\\
+  MuonSign & $93.31\pm0.21$ & $17.7$\\
+  \bottomrule
+  \end{tabular}}
+  \par\vspace{.2cm}
+  \captiontext{Accuracy: last-five-epoch averages, mean $\pm$ sample SD.
+  Epochs to $90\%$: mean first epoch reaching $90\%$ test accuracy.}
+}
+\newcommand{\FederatedExperiment}{%
+  \subhead{Federated learning \textbar\ CIFAR-10}
+  \captiontext{CNN2 (two convolutional layers) on CIFAR-10, 11 clients,
+  2,000 rounds. Dirichlet $\alpha=0.1$ with retuned learning rates.}
+  \par\vspace{.15cm}
+  % Accuracy: OPT Table 2. Communication: OPT Appendix N (tab:commacct).
+  {\bodyfont\renewcommand{\arraystretch}{1.16}\setlength{\tabcolsep}{.6cm}
+  \begin{tabular}{@{}>{\columncolor{white}[0pt][\tabcolsep]}p{6.3cm}
+    >{\columncolor{white}[\tabcolsep][1.3cm]\raggedleft\arraybackslash}p{4.1cm}
+    @{\hspace{1.9cm}}>{\raggedleft\arraybackslash}p{4.4cm}
+    >{\raggedleft\arraybackslash}p{3.4cm}
+    >{\columncolor{white}[\tabcolsep][0pt]\raggedleft\arraybackslash}p{3.75cm}@{}}
+  \toprule
+  \textbf{Method} & \textbf{IID (\%)} & \textbf{Skew (\%)} & \textbf{Uplink} & \textbf{Downlink}\\
+  \midrule
+  Muon & $85.98\pm0.26$ & $46.02\pm8.55$ & $32$ & $32$\\
+  SignMuon & $85.72\pm0.24$ & $42.96\pm5.94$ & $1.0870$ & $1.0870$\\
+  EF21-SignMuon & $84.71\pm0.15$ & $49.73\pm6.69$ & $1.0871$ & $32$\\
+  MuonUSign & $84.56\pm0.35$ & $44.23\pm3.28$ & $1.0870$ & $32$\\
+  \rowcolor{paleteal}\textbf{EF21-MuonSign}
+    & $83.99\pm0.28$ & $\mathbf{84.03}\pm0.52$ & $1.0871$
+    & $1.0871$\\
+  \rowcolor{paleteal}\textbf{EF21-MuonUSign}
+    & $83.56\pm0.41$ & $\mathbf{83.84}\pm0.32$ & $1.0871$
+    & $32$\\
+  MuonSign & $82.94\pm0.19$ & $40.75\pm0.98$ & $1.0870$ & $1.0870$\\
+  SGD & $81.69\pm0.37$ & $79.71\pm2.03$ & $32$ & $32$\\
+  SignSGD & $81.44\pm0.15$ & $36.24\pm4.64$ & $1.0870$ & $1.0870$\\
+  \bottomrule
+  \end{tabular}}
+  \par\vspace{.20cm}
+  \captiontext{Accuracy: last-five averages, mean $\pm$ SD over 5 seeds.
+  Bits per parameter, client and round,
+  including FP32 auxiliaries and EF21 scales.}
+  \par\vspace{.07cm}
+}
+\newcommand{\NanoExperiment}{%
+  \subhead{Language modelling \textbar\ FineWeb}
+  \captiontext{12-layer Transformer (modded-nanoGPT), 8 H100s, 2,330 steps (611M tokens).}
+  \centerline{\includegraphics[width=.95\linewidth]{assets/figures/nanogpt_loss.pdf}}
+  \captiontext{Final validation loss: SignMuon 3.2881, Muon 3.2785.
+  GPU gradients are averaged without compression.
+  EF21-MuonSign is evaluated on the client model $W$.}
+
+}
+\newcommand{\Conclusions}{%
+  \blocktitle{Conclusions}
+  \itemline{SignMuon, MuonUSign, and MuonSign ascend on the linear counterexamples.}
+  \itemline{EF21-SignMuon diverges on smooth, bounded-below counterexamples.}
+  \itemline{EF21-MuonUSign and EF21-MuonSign:
+    $\frac1T\sum_{t<T}\sum_i\E\|\nabla_i f(X_t)\|_*^2=\mathcal O(T^{-1/2})$.}
+  \itemline{SignMuon nearly matches Muon on centralized CIFAR-10 and nanoGPT.}
+  \itemline{EF21-MuonUSign and EF21-MuonSign retain accuracy on the heterogeneous split.}
+  \itemline{EF21-MuonSign uses $29.4\times$ fewer bits than Muon in each direction.}
+}
+\newcommand{\References}{%
+  \mbox{[1] Jordan et al.\ \href{https://kellerjordan.github.io/posts/muon/}{\emph{Muon}}, 2024.}\hfill
+  \mbox{[2] Bernstein et al.\ \href{https://proceedings.mlr.press/v80/bernstein18a.html}{\emph{signSGD}}, ICML 2018.}\hfill
+  \mbox{[3] Richt\'arik et al.\ \emph{EF21}, NeurIPS 2021.}\hfill
+  \mbox{[4] Gruntkowska et al.\ \href{https://openreview.net/pdf?id=rex7s82Iav}{\emph{Error Feedback for Muon and Friends}}, ICLR 2026.}%
+}
