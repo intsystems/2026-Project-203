@@ -1,30 +1,33 @@
 # NewInML at NeurIPS 2026
 
-The eight-page SignMuon edition uses the AAAI main text and appendix.
-The local edits shorten the opening and step-size discussion and place the
-schedule table with the reproducibility details. [Workshop instructions](https://newinml.github.io/NewInML2026NeurIPS/)
+The SignMuon camera-ready edition uses the final OPT text and the shared
+appendix, converted to the official NeurIPS 2026 workshop style. The workshop
+allows 2–8 pages of main text, including figures and tables, excluding
+references and the technical appendix. [Workshop instructions](https://newinml.github.io/NewInML2026NeurIPS/)
 
 ## Modes
 
 Build the camera-ready edition from the repository root with Python 3 and `latexmk`.
 
 ```sh
-python newinml_article/make_newinml.py --mode final
+python newinml_article/make_newinml.py --source opt --mode final
 ```
 
 The build reads the [author block](newinml_authors_signmuon.tex) and writes the
-[camera-ready PDF](aaai_newinml_final.pdf) and `aaai_newinml_final.zip`.
+[camera-ready PDF](opt_newinml_final.pdf) and `opt_newinml_final.zip`.
 
 ```sh
-python newinml_article/make_newinml.py --mode final --codex teal -o newinml_article/build/aaai_final_codex --no-zip
+python newinml_article/make_newinml.py --source opt --mode final --codex teal -o newinml_article/build/opt_final_codex --no-zip
 ```
 
-The [Codex PDF](aaai_newinml_final_codex.pdf) shows the edits in teal.
+The [review PDF](opt_newinml_final_codex.pdf) shows the edits in teal.
 Use `--mode anon` to reproduce the double-blind edition.
 
 ## Other sources
 
-`--source opt` builds the shorter SignMuon edition from OPT.
+`--source aaai` builds the longer SignMuon edition from AAAI. This remains the
+default when `--source` is omitted. Its local edits shorten the opening and
+step-size discussion and move the schedule table to the reproducibility details.
 `--source icomp` builds the active-dimension paper from `EDMGrokking/icomp_v2/report.tex`.
 Use `--source-main PATH` to select a different checkout of the active-dimension source.
 

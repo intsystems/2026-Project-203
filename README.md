@@ -191,17 +191,19 @@ The editions share the AAAI appendix, bibliography, and figures.
 | AAAI 2027 | `aaai_article/`, compiled directly | 7 pages + supplement |
 | arXiv | `python aaai_article/arxiv/make_arxiv.py` | one document, named authors |
 | [OPT 2026](opt_article/signmuon_opt_final.pdf) | `python opt_article/make_opt.py --mode final` | 6 pages + appendix |
-| [NewInML @ NeurIPS 2026](newinml_article/aaai_newinml_final.pdf) | `python newinml_article/make_newinml.py --mode final` | 8 pages + appendix |
+| [NewInML @ NeurIPS 2026](newinml_article/opt_newinml_final.pdf) | `python newinml_article/make_newinml.py --source opt --mode final` | 6 pages + appendix |
 
-The arXiv and NewInML builds read the AAAI main text. NewInML applies local
-cuts for the workshop format. OPT uses a separately shortened main text.
+The arXiv build reads the AAAI main text. OPT uses a separately shortened
+main text, which the NewInML camera-ready build reuses in the NeurIPS
+workshop format. The longer AAAI-based NewInML edition is still available
+with `--source aaai`.
 
 ### After editing the AAAI sources
 
 ```sh
 python aaai_article/arxiv/make_arxiv.py      # arXiv
 python opt_article/make_opt.py --mode final         # OPT
-python newinml_article/make_newinml.py --mode final # NewInML
+python newinml_article/make_newinml.py --source opt --mode final # NewInML
 ```
 
 | Edited | arXiv | OPT | NewInML |
@@ -209,7 +211,7 @@ python newinml_article/make_newinml.py --mode final # NewInML
 | `signmuon_appendix.tex` | automatic | automatic | automatic |
 | `signmuon_preamble.tex` | automatic | automatic, and reported | automatic |
 | `references.bib`, `images/` | automatic | automatic | automatic |
-| `signmuon_body.tex` | automatic | **hand-ported** | automatic with local cuts |
+| `signmuon_body.tex` | automatic | **hand-ported** | via the OPT body |
 
 Use `python opt_article/make_opt.py --drift` to inspect AAAI changes.
 Pass `--reconciled` after porting them to the OPT body.

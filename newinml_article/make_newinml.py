@@ -97,8 +97,8 @@ _GRAPHICS = _ax._GRAPHICS
 
 _COMMENT = re.compile(r"(?<!\\)%")
 
-# Emitted just before the bibliography; main.aux then records the page the main
-# text ends on, which is the number the 8-page limit is counted against.
+# main.aux records the last page of the main text, before acknowledgments and
+# references, as the number to compare against the workshop's 8-page limit.
 BODY_END_LABEL = "newinml:endofmaintext"
 
 
@@ -225,8 +225,8 @@ SHIMS = r"""%%% ---- what the old style file used to define (inserted by make_ne
 # Reading the source.
 # --------------------------------------------------------------------------
 
-def obtain_source(source: str, scratch: Path,
-                  root: Path | None = None) -> tuple[str, Path, list[str]]:
+def obtain_source(source: str, scratch: Path, root: Path | None = None,
+                  *, mode: str = "anon", codex: str = "black") -> tuple[str, Path, list[str]]:
     """The standalone article's text, its asset directory, and any warning.
 
     A source that has to be assembled first is assembled by its own script,
@@ -239,6 +239,10 @@ def obtain_source(source: str, scratch: Path,
         out = scratch / "assembled"
         cmd = [a.format(out=str(out)) for a in spec["assemble"]]
         cmd[0] = sys.executable
+        if source == "opt":
+            # Preserve OPT's acknowledgments and review markup. Its author
+            # block is still replaced below by the workshop author block.
+            cmd += ["--mode", mode, "--codex", codex]
         run = subprocess.run(cmd, capture_output=True, text=True, cwd=REPO)
         if run.returncode != 0:
             raise SystemExit(f"assembling {spec['label']} failed:\n"
@@ -475,12 +479,12 @@ def package_block(spec: dict) -> str:
 # --------------------------------------------------------------------------
 
 def convert_authors(preamble: str, mode: str, source: str) -> tuple[str, str]:
-    r"""Settle the author block, which both sources keep in the preamble.
+    r"""Settle the source's author block in the preamble.
 
     Brace-matched, because ICOMP's runs over four lines and dropping the line
     that opens it would leave the address behind.  Under dblblindworkshop the
     style file withholds the authors, so an anonymous build keeps none of it;
-    a final build keeps the source's, or newinml_authors.tex if that exists.
+    a final build uses the workshop author file if it exists.
     """
     replacement = None
     authors = authors_file(source)
@@ -495,10 +499,8 @@ def convert_authors(preamble: str, mode: str, source: str) -> tuple[str, str]:
         open_brace = preamble.index("{", hit)
         end = match_brace(preamble, open_brace)
         seen += 1
-        if mode == "anon":
+        if mode == "anon" or replacement is not None:
             preamble = preamble[:hit] + preamble[end:]
-        elif replacement is not None:
-            preamble = preamble[:hit] + (replacement if seen == 1 else "") + preamble[end:]
         else:
             inner = preamble[open_brace + 1: end - 1]
             preamble = preamble[:hit] + "\\author{" + inner + "}" + preamble[end:]
@@ -508,10 +510,9 @@ def convert_authors(preamble: str, mode: str, source: str) -> tuple[str, str]:
         return preamble, "withheld by the style file"
     if replacement is None:
         return preamble, "the source" if seen else "none in the source"
-    if seen == 0:
-        # An anonymous source has no author command to replace: the OPT edition
-        # omits \optauthor entirely under [anon].  Append instead.
-        preamble = preamble.rstrip() + "\n\n" + replacement + "\n"
+    # Append after scanning so the workshop author block cannot be removed
+    # by the same scan, and its metadata takes precedence over the source's.
+    preamble = preamble.rstrip() + "\n\n" + replacement + "\n"
     return preamble, authors.name
 
 
@@ -564,7 +565,7 @@ def build_document(source: str, mode: str, workshop: str, scratch: Path,
                    root: Path | None = None,
                    codex: str = "black") -> tuple[str, str, Path, dict]:
     spec = SOURCES[source]
-    text, assets, notes = obtain_source(source, scratch, root)
+    text, assets, notes = obtain_source(source, scratch, root, mode=mode, codex=codex)
     preamble, body = split_document(text)
     if source == "aaai":
         preamble, body = adapt_aaai(preamble, body)
@@ -577,7 +578,11 @@ def build_document(source: str, mode: str, workshop: str, scratch: Path,
     hit = re.search(r"(?m)^[ \t]*\\bibliography\s*\{", body)
     if hit is None:
         raise SystemExit(r"no \bibliography in the source: nothing to measure against")
-    main_text = body[:hit.start()].splitlines()
+    boundary = hit.start()
+    ack = find_in_code(body[:boundary], re.compile(r"(?m)^[ \t]*\\acks\s*\{"))
+    if ack is not None:
+        boundary = ack
+    main_text = body[:boundary].splitlines()
     end = len(main_text)
     while end and not code_of(main_text[end - 1]).strip():
         end -= 1
@@ -587,7 +592,7 @@ def build_document(source: str, mode: str, workshop: str, scratch: Path,
     content_end = len(code_of(last_line).rstrip())
     main_text[end - 1] = (last_line[:content_end] + f"\\label{{{BODY_END_LABEL}}}"
                           + last_line[content_end:])
-    body = "\n".join(main_text) + "\n" + body[hit.start():]
+    body = "\n".join(main_text) + "\n" + body[boundary:]
 
     full_preamble = package_block(spec) + preamble.strip("\n")
     full_preamble, moved = reorder_before_hyperref(full_preamble)
