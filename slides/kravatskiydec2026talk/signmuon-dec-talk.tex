@@ -33,7 +33,6 @@
 \DeclareMathOperator{\polar}{polar}
 \DeclareMathOperator{\mean}{mean}
 \DeclareMathOperator{\avg}{avg}
-\DeclareMathOperator{\vote}{vote}
 \DeclareMathOperator*{\argmax}{arg\,max}
 \newcommand{\tone}[2]{\tikz[baseline=(mark.base)]\node[fill=#1,rounded corners=2pt,inner xsep=3pt,inner ysep=2.1pt] (mark) {#2};}
 \newcommand{\defn}[1]{\tone{defboxbg}{#1}}
@@ -84,38 +83,44 @@ Moscow Institute of Physics and Technology (MIPT)}
 \end{frame}
 
 \begin{frame}{Sign Compression for Federated Muon}
-\begin{block}{Problem}
-Sending matrices at full precision is costly.
+\begin{block}{Given}
+\(N\) clients with data distributions \(\mathcal D_j\) and a shared model
+\(\bX=(\bX_i)_{i=1}^{p}\), with \(\bX_i\in\mathbb R^{m_i\times n_i}\).
+\[
+ f_j(\bX)=\mathbb E_{\xi\sim\mathcal D_j}[\ell(\bX;\xi)]
+\]
 \end{block}
-\vspace{5pt}
-\begin{block}{Goal}
-Train with Muon across clients using fewer bits.
+\[
+\defn{$\displaystyle \min_{\bX} f(\bX),\qquad f(\bX)=\frac{1}{N}\sum_{j=1}^{N}f_j(\bX)$}
+\]
+\begin{block}{Required}
+Compress the matrix messages in federated Muon using signs while retaining convergence.
 \end{block}
-\vspace{5pt}
-\begin{block}{Approach}
-\res{Send signs before or after taking the polar factor.}
-\end{block}
+\source{\thref{\S2 and \S3}}
 \end{frame}
 
 \begin{frame}{Problem Statement: Federated Muon}
-\blue{Objective}
+\blue{Muon reference step}
+\par\smallskip
+Let \(M_t\) be the momentum block used for the Muon step.
 \[
-\defn{$\displaystyle \min_{\bX} f(\bX),\qquad f(\bX)=\frac{1}{N}\sum_{j=1}^{N} f_j(\bX)$}
+\begin{aligned}
+ M_t &= U_t\Sigma_t V_t^\top
+      \quad \text{(compact SVD)},\\[2pt]
+ \defn{$s_t$} &= \polar(M_t)=U_tV_t^\top
+      \in \argmax_{\|D\|_{2\to2}\le1}\langle M_t,D\rangle,\\[2pt]
+ \upd{$X_t$} &= X_{t-1}-\eta_t s_t .
+\end{aligned}
 \]
+\par\vspace{6pt}
 \centering
-{\small \(f_j(\bX)=\mathbb E_{\xi\sim \mathcal D_j}[\ell(\bX;\xi)]\),
-\quad \(\bX=(\bX_i)_{i=1}^{p},\ \bX_i\in\mathbb R^{m_i\times n_i}\)}
-\par\vspace{11pt}
 \begin{tikzpicture}[font=\small,>=Latex]
 \node[draw=black!20,rounded corners=2pt,align=center,inner sep=5pt,minimum width=30mm] (c) {Client \(j\)\\\scriptsize local data, gradient, momentum};
 \node[draw=black!20,rounded corners=2pt,align=center,inner sep=5pt,minimum width=28mm,right=30mm of c] (s) {Server\\\scriptsize aggregation and update};
 \draw[->] ([yshift=4pt]c.east)--node[above,font=\scriptsize]{Uplink} ([yshift=4pt]s.west);
 \draw[->] ([yshift=-4pt]s.west)--node[below,font=\scriptsize]{Downlink} ([yshift=-4pt]c.east);
 \end{tikzpicture}
-\par\vspace{10pt}
-\begin{block}{Required}
-Specify the client message, server update, and broadcast.
-\end{block}
+\par\vspace{8pt}
 \source{\thref{\S2 and \S3}}
 \end{frame}
 
@@ -140,11 +145,18 @@ SignSGD / Signum & Entrywise max norm & \upd{$-\eta_t\signe(M_t)$}\\
 \source{\thref{\S2 and \S3.1}}
 \end{frame}
 
-\begin{frame}{What Each Method Sends}
-{\small \(P=\polar\), \quad \(S=\signe\), \quad \(\widetilde M_{j,t}\): client \(j\)'s momentum used for the step}
-\par\vspace{7pt}
-{\small \(B_t=\vote_j(m_{j,t})\): entrywise majority vote}
-\par\vspace{6pt}
+\begin{frame}{Sign Compression in Federated Muon}
+\small
+\(P=\polar,\quad S=\signe,\quad \widetilde M_{j,t}:\) client \(j\)'s momentum
+\par\smallskip
+\(m_{j,t}\): sign matrix sent by client \(j\) in round \(t\)
+\par\smallskip
+{\centering
+\defn{$\displaystyle B_t=\signe\!\left(\sum_{j=1}^{N}m_{j,t}\right)$}
+\quad Entrywise majority
+\par\smallskip
+{\footnotesize Ties: \(+1\) or \(-1\), independently with equal probability.}
+\par}
 \begin{center}
 \small
 \renewcommand{\arraystretch}{1.55}
@@ -198,21 +210,20 @@ EF21-MuonUSign, EF21-MuonSign & \(\widetilde M_{j,t}\)\\
 {\small \(\widetilde M_{j,t}\): momentum \qquad \(H_{j,t-1}\): previous client estimate}
 \par\medskip
 \[
- R_{j,t}=Y_{j,t}-H_{j,t-1},\qquad
- a_{j,t}=\mean(|R_{j,t}|),\qquad
- \widehat R_{j,t}=a_{j,t}\signe(R_{j,t})
+\begin{aligned}
+ \text{Client }j\text{ computes:}\quad
+   &R_{j,t}=Y_{j,t}-H_{j,t-1},\quad a_{j,t}=\mean(|R_{j,t}|)\\
+ \text{Client }j\text{ sends:}\quad
+   &\defn{$(\signe(R_{j,t}),\,a_{j,t})$}\ \text{ to the server}\\
+ \text{Both decode:}\quad
+   &\widehat R_{j,t}=a_{j,t}\signe(R_{j,t})\\
+ \text{Client }j\text{ updates:}\quad
+   &H_{j,t}=H_{j,t-1}+\widehat R_{j,t}\\
+ \text{Server updates:}\quad
+   &\bar H_t=\bar H_{t-1}+\tfrac1N\textstyle\sum_{j=1}^N \widehat R_{j,t}.
+\end{aligned}
 \]
-\[
- \text{Client }j
- \;\overset{\defn{$(\signe(R_{j,t}),\,a_{j,t})$}}{\xrightarrow{\hspace*{3.0cm}}}\;
- \text{server}
-\]
-\par\smallskip
-\[
- H_{j,t}=H_{j,t-1}+\widehat R_{j,t},\qquad
- \bar H_t=\bar H_{t-1}+\frac1N\sum_{j=1}^N \widehat R_{j,t}
-\]
-{\footnotesize Client estimate \(H_{j,0}=0\). Server stores only the mean, \(\bar H_0=0\).}
+{\footnotesize Start with \(H_{j,0}=\bar H_0=0\).}
 \source{\href{https://arxiv.org/abs/2106.05203}{Richt\'arik et al.\ (2021)}\quad Eq.~(4), Algorithms~8--9}
 \end{frame}
 
@@ -221,7 +232,7 @@ EF21-MuonUSign, EF21-MuonSign & \(\widetilde M_{j,t}\)\\
 \setlength{\abovedisplayskip}{3pt}\setlength{\abovedisplayshortskip}{3pt}
 \setlength{\belowdisplayskip}{3pt}\setlength{\belowdisplayshortskip}{3pt}
 \[
- \underbrace{X_t=X_{t-1}-\eta_t s_t}_{\text{updated server model}}
+ \text{Server updates:}\quad X_t=X_{t-1}-\eta_t s_t
 \]
 \renewcommand{\arraystretch}{1.18}\setlength{\tabcolsep}{12pt}
 \begin{tabular}{@{}lcl@{}}
@@ -230,17 +241,18 @@ Method & Update matrix \(s_t\) & Server sends\\
 \midrule
 EF21-SignMuon & \(\bar H_t\) & Full model \(X_t\)\\
 EF21-MuonUSign & \(\polar(\bar H_t)\) & Full model \(X_t\)\\
-EF21-MuonSign & \(\polar(\bar H_t)\) & Signs and scale\\
+EF21-MuonSign & \(\polar(\bar H_t)\) & Signs + scale (below)\\
 \bottomrule
 \end{tabular}
 \par\vspace{6pt}
 \blue{EF21-MuonSign}\par
 \[
- \underbrace{D_t=X_t-W_{t-1}}_{\text{server computes}}
- \;\overset{\defn{$(\signe(D_t),\,b_t)$}}{\xrightarrow{\hspace*{2.8cm}}}\;
- \underbrace{W_t=W_{t-1}+b_t\signe(D_t)}_{\text{clients reconstruct}}
+\begin{aligned}
+ \text{Server computes:}\quad &D_t=X_t-W_{t-1},\quad b_t=\mean(|D_t|)\\
+ \text{Server sends:}\quad &\defn{$(\signe(D_t),\,b_t)$}\\
+ \text{Clients reconstruct:}\quad &W_t=W_{t-1}+b_t\signe(D_t).
+\end{aligned}
 \]
-{\small Scale: \(b_t=\mean(|D_t|)\).}
 \end{frame}
 
 \begin{frame}{EF21-SignMuon Can Diverge}
@@ -290,7 +302,7 @@ EF21-MuonSign & \(\polar(\bar H_t)\) & Signs and scale\\
 \vspace{4pt}
 \small
 \blue{Algorithm setup}\par
-Exact polar factors and the theorem's step-size schedule (EMA or Nesterov).\\
+Exact polar factors and the theorem's step sizes. Momentum: EMA or Nesterov.\\
 Start with zero momentum and estimates, and set \(W_0=X_0\).
 \par\smallskip
 \blue{Assumptions}\par
@@ -379,14 +391,13 @@ EF21-SignMuon, EF21-MuonUSign & 9.44 & 301.99 & 772.67 & 1,084.10\\
 \par\medskip
 {\small Adam: FP32 embeddings, output head, and scalars.}
 \par\smallskip
-{\footnotesize Uplink: client to server. Downlink: server to client.\\
-Modeled client--server payload, not measured FineWeb traffic.}
+{\footnotesize Uplink: client to server. Downlink: server to client.}
 \source{\thref{Appendices~E and N; archived training code}}
 \end{frame}
 
-\begin{frame}{NanoGPT: Modeled Bits to Validation Loss 3.4}
+\begin{frame}{NanoGPT: Communication to Validation Loss 3.4}
 \centering
-{\small Uplink + downlink per client, in Tbit; sorted by modeled total.}
+{\small Estimated uplink + downlink per client (Tbits), sorted by total.}
 \par\vspace{7pt}
 \small
 \renewcommand{\arraystretch}{1.16}\setlength{\tabcolsep}{4.2pt}
@@ -394,7 +405,7 @@ Modeled client--server payload, not measured FineWeb traffic.}
 \par\medskip
 {\small FP32 Adam group: \(98\%\) of SignMuon's total, \(56\%\) of Muon's.}
 \par\smallskip
-{\scriptsize Logged loss crossings are linearly interpolated. Totals use unrounded bits.\\
+{\scriptsize Logged loss crossings are linearly interpolated.\\
 \({}^{*}\) SignSGD extrapolated past step 2,330 (best logged loss: \(3.4049\)).\\
 EF21-MuonSign server \(X\) did not reach \(3.4\) (best: \(4.1967\)).}
 \source{\href{https://github.com/intsystems/2026-Project-203/blob/f958b38f890c5c71a408b9ce12ba0b3f7c1618a2/code/results/nanogpt/steps.csv}{Archived checkpoints}; Appendices~E and N}
@@ -442,8 +453,6 @@ Adam           & $77.12\pm1.04$ & $71.17\pm7.16$ & $75.16\pm1.07$ \\
 \toprule
 \textbf{Optimizer} & \textbf{Uplink} & \textbf{Downlink} & \textbf{Total}\\
 \midrule
-Muon, MuonServer & 32 & 32 & 64 \\
-SGD, Adam & 32 & 32 & 64 \\
 SignMuon & 1.0870 & 1.0870 & 2.1740 \\
 SignSGD & 1.0870 & 1.0870 & 2.1740 \\
 MuonSign & 1.0870 & 1.0870 & 2.1740 \\
@@ -452,6 +461,8 @@ EF21-MuonSign & 1.0871 & 1.0871 & 2.1742 \\
 MuonUSign & 1.0870 & 32 & 33.0870 \\
 EF21-SignMuon & 1.0871 & 32 & 33.0871 \\
 EF21-MuonUSign & 1.0871 & 32 & 33.0871 \\
+Muon, MuonServer & 32 & 32 & 64 \\
+SGD, Adam & 32 & 32 & 64 \\
 \bottomrule
 \end{tabular}
 \par\medskip
@@ -460,18 +471,21 @@ EF21-MuonUSign & 1.0871 & 32 & 33.0871 \\
 \end{frame}
 
 \begin{frame}{Conclusions}
+\small
 \begin{block}{Centralized training}
-SignMuon performed comparably to Muon on ResNet-18/CIFAR-10 (test accuracy) and NanoGPT/FineWeb (validation loss).
+SignMuon was comparable to Muon on ResNet-18/CIFAR-10 and NanoGPT/FineWeb.
 \end{block}
-\vspace{5pt}
 \begin{block}{Federated training}
-Under the tested label skew, EF21-MuonSign and EF21-MuonUSign maintained accuracy, unlike SignMuon, EF21-SignMuon, MuonSign, and MuonUSign.
+EF21-MuonSign and EF21-MuonUSign retained accuracy under the tested label skew.
+SignMuon, EF21-SignMuon, MuonSign, MuonUSign, and SignSGD did not.
 \end{block}
-\vspace{5pt}
-\begin{block}{Stationarity}
-For EF21-MuonSign and EF21-MuonUSign, the time average of the expected sum of squared layer-gradient nuclear norms is \(O(T^{-1/2})\) under layer-wise smoothness, unbiased bounded-variance gradients, and the conditions on slide~12.
+\begin{block}{Convergence results}
+EF21-MuonSign and EF21-MuonUSign: \(O(T^{-1/2})\) for the average expected sum of squared block nuclear gradient norms, under the stated assumptions.
+\par\smallskip
+SignMuon, MuonSign and MuonUSign have linear divergence examples. EF21-SignMuon can diverge at constant steps and fail to reach stationarity even with vanishing steps.
 \end{block}
-\source{\thref{Tables~2, 4 and 5; Theorems~5(i) and 6(i)}}
+\vspace{-4pt}
+\source{\thref{Tables~2, 4 and 5; Theorems~1--6}}
 \end{frame}
 
 \begin{frame}{Work in Progress}
